@@ -2,9 +2,14 @@
 
 ## TLDR
 
-The setup for real use, command by command: gits with encrypted files, the key taken from the
-ssh-agent which is already running in your terminal:
-[examples/encrypt_os_ssh_agent/ENCRYPT_PROCESS.md](examples/encrypt_os_ssh_agent/ENCRYPT_PROCESS.md).
+gits with encrypted files, the key taken from the ssh-agent which is already running in your
+terminal:
+
+- [examples/encrypt_os_ssh_agent/ENCRYPT_PROCESS.md](examples/encrypt_os_ssh_agent/ENCRYPT_PROCESS.md):
+  the setup for real use, command by command
+- [examples/encrypt_os_ssh_agent/auto.sh](examples/encrypt_os_ssh_agent/auto.sh): the same guide
+  as one script, every command with a check after it. How to run it (with `gits` and with
+  `gits_combined`) is at its top
 
 ## What it is
 

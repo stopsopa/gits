@@ -9,7 +9,7 @@
 #      The checkout: GITS_DEMO_ENCRYPT, or the first one which exists of
 #      __linked/STOPSOPA__encrypt/STOPSOPA__encrypt and submodules/encrypt. When the binary is
 #      not built there yet, it is built first (rust/compile.sh: cargo build --release).
-#      Skipped when GITS_DEMO_SSENC points somewhere else (a binary you installed yourself).
+#      Skipped when SSENC_BINARY points somewhere else (a binary you installed yourself).
 #   2. esbuild: "pnpm install" in the root of this repository (package.json), only when
 #      esbuild is not there yet
 #   3. the server: examples/encrypt/server.ts -> examples/encrypt/server.js
@@ -20,7 +20,7 @@
 # server.js is older than server.ts.
 #
 # Env vars (env.sh):
-#   GITS_DEMO_SSENC     the binary the server starts, default examples/encrypt/bin/ssenc
+#   SSENC_BINARY     the binary the server starts, default examples/encrypt/bin/ssenc
 #   GITS_DEMO_ENCRYPT   checkout of the encrypt repository the binary is copied from
 #
 
@@ -53,7 +53,7 @@ function fail {
 
 # 1. The binary
 
-if [[ "${GITS_DEMO_SSENC}" == "${COPY}" ]]; then
+if [[ "${SSENC_BINARY}" == "${COPY}" ]]; then
   if [[ -z "${GITS_DEMO_ENCRYPT}" ]]; then
     for CANDIDATE in "${_ROOT}/__linked/STOPSOPA__encrypt/STOPSOPA__encrypt" "${_ROOT}/submodules/encrypt"; do
       if [[ -f "${CANDIDATE}/rust/Cargo.toml" ]]; then
@@ -77,7 +77,7 @@ if [[ "${GITS_DEMO_SSENC}" == "${COPY}" ]]; then
   cp "${GITS_DEMO_ENCRYPT}/${BUILT}" "${COPY}.new" && mv "${COPY}.new" "${COPY}" || fail "can't copy >${GITS_DEMO_ENCRYPT}/${BUILT}< to >${COPY}<"
 fi
 
-"${GITS_DEMO_SSENC}" --version > /dev/null 2>&1 || fail "the binary doesn't run: GITS_DEMO_SSENC=>${GITS_DEMO_SSENC}<"
+"${SSENC_BINARY}" --version > /dev/null 2>&1 || fail "the binary doesn't run: SSENC_BINARY=>${SSENC_BINARY}<"
 
 # 2. esbuild
 

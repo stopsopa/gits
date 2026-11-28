@@ -24,7 +24,7 @@ which key opens a file is the business of the server behind the socket. No key n
 second set of variables in gits.
 
 And the server decides nothing about a file either: it passes the data to the library
-(since then: it starts the binary `ssenc` of the same repository, `GITS_DEMO_SSENC`). Text or
+(since then: it starts the binary `ssenc` of the same repository, `SSENC_BINARY`). Text or
 binary (`lines` or `blob` mode) is detected by the library, the server only asks for `mode: "auto"`.
 
 ## What the design of encrypt dictates

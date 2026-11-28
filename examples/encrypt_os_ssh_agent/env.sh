@@ -37,7 +37,7 @@ export GITS_PULL_TO_SYNC="${GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES}/GITS_PU
 
 # The second variable gits reads: the unix socket it sends encode / decode requests to.
 # start.sh starts the server on it, stop.sh removes it. At most about 100 characters.
-# Defined as an empty text: no socket. gits.sh starts gits without it (and starts no server):
+# Defined as an empty text: no socket. gits is started without it, and no server (decided at the end of this file):
 #   GITS_ENCRYPTION_SOCKET= /bin/bash gits.sh push --yes
 export GITS_ENCRYPTION_SOCKET="${GITS_ENCRYPTION_SOCKET-${GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES}/tmp/ssenc.sock}"
 
@@ -83,9 +83,9 @@ GITS_DEMO_LOG="${GITS_DEMO_LOG-${GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES}/se
 # For the demo encrypt.sh copies it to examples/encrypt_os_ssh_agent/bin/ssenc, from
 # __linked/STOPSOPA__encrypt/STOPSOPA__encrypt or from submodules/encrypt (GITS_LINKED_ENCRYPT_DIR).
 # For real: install that file wherever you want and point this variable to it,
-# a path (GITS_DEMO_SSENC=/usr/local/bin/ssenc) or a name found in PATH (GITS_DEMO_SSENC=ssenc).
+# a path (SSENC_BINARY=/usr/local/bin/ssenc) or a name found in PATH (SSENC_BINARY=ssenc).
 # encrypt.sh copies nothing then.
-export GITS_DEMO_SSENC="${GITS_DEMO_SSENC:-${_DIR}/bin/ssenc}"
+export SSENC_BINARY="${SSENC_BINARY:-${_DIR}/bin/ssenc}"
 
 # Only for encrypt.sh: the checkout of the encrypt repository the binary above is copied from.
 # Not defined: __linked/STOPSOPA__encrypt/STOPSOPA__encrypt, then submodules/encrypt.
@@ -97,9 +97,31 @@ GITS_BINARY="${GITS_BINARY:-${GITS_BINARY_DEFAULT}}"
 
 # Another binary than the default one: it is taken for "gits_combined" (/bin/bash
 # compile_combined.sh: bin/<arch>/gits_combined), the gits which has the encryption compiled
-# in. It needs nothing of the server: gits.sh starts it without GITS_START, GITS_EXIT and
-# GITS_ENCRYPTION_SOCKET, and reset_setup.sh doesn't build the server. Only
+# in. It needs nothing of the server: it is started without GITS_START, GITS_EXIT and
+# GITS_ENCRYPTION_SOCKET (decided below), and reset_setup.sh doesn't build the server. Only
 # GITS_ENCRYPTION_SSH_PUBLIC_KEY (and GITS_ENCRYPTION_REKEY_SSH_KEY) of this file are used:
 #   GITS_BINARY="$(pwd)/bin/arm64/gits_combined" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff
 # 1: the default binary, with the server. 0: another binary, without it
 GITS_BINARY_IS_DEFAULT="$([[ "${GITS_BINARY}" -ef "${GITS_BINARY_DEFAULT}" ]] && echo 1 || echo 0)"
+
+# The conclusion of everything above: how gits is started. Three cases, decided here and
+# nowhere else (gits.sh only sources this file and starts GITS_BINARY):
+#
+#   1. GITS_ENCRYPTION_SOCKET defined as an empty text: no encryption at all. gits ignores
+#      ':e:', nothing is started. For gits_combined "no encryption" is: no key
+#   2. the default binary: it encrypts through the server. gits starts the server before each
+#      command (GITS_START) and stops it at the end (GITS_EXIT)
+#   3. another binary (gits_combined): it encrypts by itself with
+#      GITS_ENCRYPTION_SSH_PUBLIC_KEY. No socket, no server to start and to stop
+#
+# (GITSTORAGETENCRYPTIONSOCKET: the old name of the variable, gits would read it in its place)
+if [[ -z "${GITS_ENCRYPTION_SOCKET}" ]]; then
+  # GITS_START, GITS_EXIT: a script of the demo which sourced this file (case 2) and now calls
+  # "GITS_ENCRYPTION_SOCKET= gits.sh ..." (reset_setup.sh) would hand them down to gits
+  unset GITS_ENCRYPTION_SOCKET GITSTORAGETENCRYPTIONSOCKET GITS_ENCRYPTION_SSH_PUBLIC_KEY GITS_START GITS_EXIT
+elif [[ "${GITS_BINARY_IS_DEFAULT}" == "1" ]]; then
+  export GITS_START="${_DIR}/start.sh"
+  export GITS_EXIT="${_DIR}/stop.sh"
+else
+  unset GITS_ENCRYPTION_SOCKET GITSTORAGETENCRYPTIONSOCKET GITS_START GITS_EXIT
+fi

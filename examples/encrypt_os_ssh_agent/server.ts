@@ -19,7 +19,7 @@
  * gits waits for it, so when gits reads "ok" the file is there.
  *
  * The server doesn't encrypt by itself either: for every request it starts the program "ssenc"
- * (the Rust binary of https://github.com/stopsopa/encrypt, where it is: GITS_DEMO_SSENC) with the
+ * (the Rust binary of https://github.com/stopsopa/encrypt, where it is: SSENC_BINARY) with the
  * two files and the ssh key, waits for it, and turns its exit code into the reply:
  *
  *   encode   ssenc encrypt --mode auto --ssh-key <key> -i <plain> -o <encrypted>
@@ -52,7 +52,7 @@
  *                                    The key has to be loaded in the agent of SSH_AUTH_SOCK
  *   GITS_ENCRYPTION_REKEY_SSH_KEY    the same for the key files get by rekey / rewrap (optional)
  *   SSH_AUTH_SOCK                    the ssh-agent (read by ssenc, not by this file)
- *   GITS_DEMO_SSENC          the ssenc binary (required): a path, or a name found in PATH
+ *   SSENC_BINARY          the ssenc binary (required): a path, or a name found in PATH
  *
  * What it prints is the log: "encrypted <file> -> <file>", "decrypted ...", "rekeyed ...", "rewrapped ...".
  *
@@ -139,7 +139,7 @@ const KINDS: Record<number, string> = {
 /** Starts ssenc with the arguments and waits for its end. On an error nothing is written to the output. */
 function ssenc(args: string[]): Promise<void> {
   return new Promise((resolve, reject) => {
-    execFile(env("GITS_DEMO_SSENC"), args, (error, _stdout, stderr) => {
+    execFile(env("SSENC_BINARY"), args, (error, _stdout, stderr) => {
       if (!error) {
         resolve();
 
@@ -147,7 +147,7 @@ function ssenc(args: string[]): Promise<void> {
       }
 
       if (typeof error.code !== "number") {
-        reject(new SsencError("ENV", `can't start GITS_DEMO_SSENC=>${env("GITS_DEMO_SSENC")}<: ${error.message}`));
+        reject(new SsencError("ENV", `can't start SSENC_BINARY=>${env("SSENC_BINARY")}<: ${error.message}`));
 
         return;
       }

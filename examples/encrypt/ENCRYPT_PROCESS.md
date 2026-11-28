@@ -51,7 +51,7 @@ Everything generated is ignored by git.
 Needs: Node.js >= 22.18, `pnpm`, `ssh-keygen` / `ssh-agent` / `ssh-add` and the compiled gits
 (`/bin/bash compile.sh`) and a checkout of [encrypt](https://github.com/stopsopa/encrypt) in
 `__linked/STOPSOPA__encrypt/STOPSOPA__encrypt` or `submodules/encrypt` (with `cargo`, when its
-binary is not built yet), or the `ssenc` binary installed by you (`GITS_DEMO_SSENC`).
+binary is not built yet), or the `ssenc` binary installed by you (`SSENC_BINARY`).
 
 Who does what: gits sends a request to the socket, `server.js` listens there and starts the
 binary `ssenc` for every request, `ssenc` asks the ssh-agent and writes the file.
@@ -101,7 +101,7 @@ The first command of the demo, and again whenever you want to start from scratch
 
 1. copies the binary `rust/target/release/ssenc` from the checkout of
    [encrypt](https://github.com/stopsopa/encrypt) to `bin/ssenc` (and builds it there first, when
-   it is not built: `rust/compile.sh`). Skipped when `GITS_DEMO_SSENC` points to your own binary
+   it is not built: `rust/compile.sh`). Skipped when `SSENC_BINARY` points to your own binary
 2. `pnpm install` in the root of this repository, only when `esbuild` is not there yet
 3. `esbuild`: `server.ts` -> `server.js`
 
@@ -138,7 +138,7 @@ is never contacted: gits only takes the name of the directory in the storage fro
 | `GITS_ENCRYPTION_REKEY_SSH_KEY` | empty | empty by default and it should stay so. Only for the one example of step 7, `gits crypt rekey`, which needs two keys at the same time: the key the stored files get in place of `GITS_ENCRYPTION_SSH_PUBLIC_KEY`. Given only in that command, as the path of the private key file: a full one, or relative to the directory the command is started in (`tmp/key2` in `examples/encrypt`, `../tmp/key` in `repoa`). Nothing is added to it |
 | `GITS_DEMO_LOG` | `examples/encrypt/server.log` | log of the server. Empty (`GITS_DEMO_LOG=""`): no log |
 | `SSH_AUTH_SOCK` | `examples/encrypt/tmp/agent.sock` | socket of the ssh-agent of the demo: the variable every program finds an agent by. Always the one of the demo, like `GITS_SOURCE`: `SSH_AUTH_SOCK` of your terminal (your own agent) is ignored, the demo can't load a key into it or stop it |
-| `GITS_DEMO_SSENC` | `examples/encrypt/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`GITS_DEMO_SSENC=ssenc` when you installed it) |
+| `SSENC_BINARY` | `examples/encrypt/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`SSENC_BINARY=ssenc` when you installed it) |
 | `GITS_DEMO_ENCRYPT` | `__linked/STOPSOPA__encrypt/STOPSOPA__encrypt`, then `submodules/encrypt` | only `encrypt.sh`: the checkout the binary is copied from |
 | `GITS_BINARY` | `bin/<arch>/gits` | the gits binary `gits.sh` starts |
 | `GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES` | `examples/encrypt` | where everything generated goes: `gits_source/`, `repoa/`, `repob/`, `tmp/`, `server.log` |
@@ -597,7 +597,7 @@ nothing is started for them, and `stop.sh` finds nothing to stop.
   [examples/encrypt_os_ssh_agent](../encrypt_os_ssh_agent/ENCRYPT_PROCESS.md). No agent is
   started there, the key is taken from the agent of your terminal
 - the binary: install `rust/target/release/ssenc` of the encrypt repository where you keep your
-  programs and point `GITS_DEMO_SSENC` in `env.sh` to it (a path, or `ssenc` when it is in `PATH`).
+  programs and point `SSENC_BINARY` in `env.sh` to it (a path, or `ssenc` when it is in `PATH`).
   `encrypt.sh` copies nothing then, and `bin/` is not needed
 - `alias gits='/bin/bash /path/to/examples/encrypt/gits.sh'`
 - one gits at a time: two commands running together share the socket, and the one which ends

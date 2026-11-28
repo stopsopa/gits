@@ -63,7 +63,7 @@ Needs: an ssh-agent running in your terminal (`echo "${SSH_AUTH_SOCK}"`, `ssh-ad
 Node.js >= 22.18, `pnpm`, `ssh-keygen` / `ssh-add` and the compiled gits
 (`/bin/bash compile.sh`) and a checkout of [encrypt](https://github.com/stopsopa/encrypt) in
 `__linked/STOPSOPA__encrypt/STOPSOPA__encrypt` or `submodules/encrypt` (with `cargo`, when its
-binary is not built yet), or the `ssenc` binary installed by you (`GITS_DEMO_SSENC`).
+binary is not built yet), or the `ssenc` binary installed by you (`SSENC_BINARY`).
 
 Who does what: gits sends a request to the socket, `server.js` listens there and starts the
 binary `ssenc` for every request, `ssenc` asks the ssh-agent of `SSH_AUTH_SOCK` and writes the file.
@@ -124,7 +124,7 @@ generated and creates it again:
 
 1. copies the binary `rust/target/release/ssenc` from the checkout of
    [encrypt](https://github.com/stopsopa/encrypt) to `bin/ssenc` (and builds it there first, when
-   it is not built: `rust/compile.sh`). Skipped when `GITS_DEMO_SSENC` points to your own binary
+   it is not built: `rust/compile.sh`). Skipped when `SSENC_BINARY` points to your own binary
 2. `pnpm install` in the root of this repository, only when `esbuild` is not there yet
 3. `esbuild`: `server.ts` -> `server.js`
 
@@ -166,7 +166,7 @@ is never contacted: gits only takes the name of the directory in the storage fro
 | `GITS_ENCRYPTION_REKEY_SSH_KEY` | empty | empty by default and it should stay so. Only for the one example of step 7, `gits crypt rekey`, which needs two keys at the same time: the key the stored files get in place of `GITS_ENCRYPTION_SSH_PUBLIC_KEY`. A fingerprint too, given only in that command. That key has to be loaded in the agent too |
 | `SSH_AUTH_SOCK` | the one of your terminal | **not defined by the demo.** The ssh-agent: `start.sh` asks it which keys it has, `ssenc` asks it to sign. Whatever your terminal has is used |
 | `GITS_DEMO_LOG` | `examples/encrypt_os_ssh_agent/server.log` | log of the server. Empty (`GITS_DEMO_LOG=""`): no log |
-| `GITS_DEMO_SSENC` | `examples/encrypt_os_ssh_agent/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`GITS_DEMO_SSENC=ssenc` when you installed it) |
+| `SSENC_BINARY` | `examples/encrypt_os_ssh_agent/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`SSENC_BINARY=ssenc` when you installed it) |
 | `GITS_LINKED_ENCRYPT_DIR` | `__linked/STOPSOPA__encrypt/STOPSOPA__encrypt`, then `submodules/encrypt` | only `encrypt.sh`: the checkout the binary is copied from |
 | `GITS_BINARY` | `bin/<arch>/gits` | the gits binary `gits.sh` starts. Any other binary than the default one is taken for `gits_combined` (`/bin/bash compile_combined.sh`, the gits with the encryption compiled in, see [RUST_SERVER.md](RUST_SERVER.md)): `gits.sh` starts it without `GITS_START`, `GITS_EXIT` and `GITS_ENCRYPTION_SOCKET`, so without the server, and `reset_setup.sh` doesn't build the server. Example: `GITS_BINARY="$(pwd)/bin/arm64/gits_combined" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff` |
 | `GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES` | `examples/encrypt_os_ssh_agent` | where everything generated goes: `gits_source/`, `repoa/`, `repob/`, `keys/`, `tmp/`, `server.log` |
@@ -765,7 +765,7 @@ nothing is started for them, and `stop.sh` finds nothing to stop.
   plain, the test of `start.sh` fails and gits stops (step 3)
 - a storage on GitHub works as it is: gits clones and pushes with the keys of the same agent
 - the binary: install `rust/target/release/ssenc` of the encrypt repository where you keep your
-  programs and point `GITS_DEMO_SSENC` in `env.sh` to it (a path, or `ssenc` when it is in `PATH`).
+  programs and point `SSENC_BINARY` in `env.sh` to it (a path, or `ssenc` when it is in `PATH`).
   `encrypt.sh` copies nothing then, and `bin/` is not needed
 - `alias gits='/bin/bash /path/to/examples/encrypt_os_ssh_agent/gits.sh'`
 - one gits at a time: two commands running together share the socket, and the one which ends

@@ -75,9 +75,9 @@ GITS_DEMO_LOG="${GITS_DEMO_LOG-${GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES}/se
 # For the demo encrypt.sh copies it to examples/encrypt/bin/ssenc, from
 # __linked/STOPSOPA__encrypt/STOPSOPA__encrypt or from submodules/encrypt (GITS_DEMO_ENCRYPT).
 # For real: install that file wherever you want and point this variable to it,
-# a path (GITS_DEMO_SSENC=/usr/local/bin/ssenc) or a name found in PATH (GITS_DEMO_SSENC=ssenc).
+# a path (SSENC_BINARY=/usr/local/bin/ssenc) or a name found in PATH (SSENC_BINARY=ssenc).
 # encrypt.sh copies nothing then.
-export GITS_DEMO_SSENC="${GITS_DEMO_SSENC:-${_DIR}/bin/ssenc}"
+export SSENC_BINARY="${SSENC_BINARY:-${_DIR}/bin/ssenc}"
 
 # Only for encrypt.sh: the checkout of the encrypt repository the binary above is copied from.
 # Not defined: __linked/STOPSOPA__encrypt/STOPSOPA__encrypt, then submodules/encrypt.

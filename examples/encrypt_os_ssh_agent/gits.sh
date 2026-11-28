@@ -53,19 +53,6 @@ if [[ ! -f "${GITS_BINARY}" ]]; then
   exit 1
 fi
 
-if [[ -z "${GITS_ENCRYPTION_SOCKET}" ]]; then
-  # "GITS_ENCRYPTION_SOCKET= gits.sh ...": gits as if there was no encryption at all,
-  # it ignores ':e:', nothing is started. (the old name of the variable would be read in its place)
-  unset GITS_ENCRYPTION_SOCKET GITSTORAGETENCRYPTIONSOCKET
-  # for gits_combined "no encryption" is: no key
-  unset GITS_ENCRYPTION_SSH_PUBLIC_KEY
-elif [[ "${GITS_BINARY_IS_DEFAULT}" == "1" ]]; then
-  export GITS_START="${_DIR}/start.sh"
-  export GITS_EXIT="${_DIR}/stop.sh"
-else
-  # GITS_BINARY is not the default binary: gits_combined (see env.sh). It encrypts by itself
-  # with GITS_ENCRYPTION_SSH_PUBLIC_KEY: no socket, no server to start and to stop
-  unset GITS_ENCRYPTION_SOCKET GITSTORAGETENCRYPTIONSOCKET GITS_START GITS_EXIT
-fi
-
+# GITS_ENCRYPTION_SOCKET, GITS_START and GITS_EXIT (with the server, without it, no encryption
+# at all) are decided in env.sh, at its end: nothing about them here
 "${GITS_BINARY}" "${@}"

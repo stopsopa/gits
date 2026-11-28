@@ -1,61 +1,47 @@
 #
-# PURPOSE
+# The guide ENCRYPT_PROCESS.md as one script: every command of the guide, a check after each.
+# Run it by hand to see whether the demo still works and, if not, in which step it broke.
 #
-# The whole guide examples/encrypt_os_ssh_agent/ENCRYPT_PROCESS.md as one script which can be
-# started by hand at any time, to see whether the whole workflow of the demo still works and,
-# when it doesn't, in which place exactly it broke.
+# HOW TO RUN (from the root of the repository)
 #
-# Every command of the guide is executed in the order of the guide, and after it the script
-# checks what the command was supposed to change (a file, the storage, the last commit of
-# gits_source, the keys of the ssh-agent, the server). The first check which fails prints
+#   with the regular gits (encrypts through the server of this demo), all 93 steps:
 #
-#   .../auto.sh error: step N: what was expected and what was found
+#     /bin/bash compile.sh
+#     /bin/bash examples/encrypt_os_ssh_agent/auto.sh
 #
-# and ends the script with exit code 1 (the output of the command is right above the error).
-# At the end "all N steps passed" and exit code 0: the demo works from the first to the last line.
+#   with gits_combined (encryption compiled in, no server: 22 steps about the server are skipped):
 #
-#   /bin/bash examples/encrypt_os_ssh_agent/auto.sh        (from any directory)
+#     /bin/bash compile_combined.sh
+#     GITS_BINARY="$(ls bin/*/gits_combined)" /bin/bash examples/encrypt_os_ssh_agent/auto.sh
 #
-# Which gits binary is tested: env var GITS_BINARY. Not defined: the one compiled here
-# (/bin/bash compile.sh: bin/<arch>/gits), which encrypts through the server of this demo
-# (start.sh, the socket, stop.sh). Any other binary is taken for "gits_combined"
-# (/bin/bash compile_combined.sh), the gits with the encryption compiled in:
+#   both, one after the other, with a private ssh-agent (this is what the pipeline runs):
 #
-#   GITS_BINARY=bin/arm64/gits_combined /bin/bash examples/encrypt_os_ssh_agent/auto.sh
+#     /bin/bash tests/test020/test.sh
 #
-# Then gits.sh starts it without GITS_START, GITS_EXIT and GITS_ENCRYPTION_SOCKET (see env.sh)
-# and the steps which are about the server itself are skipped ("skipped: gits_combined has no
-# server"). Every other step is the same command with the same checks: both binaries have to
-# do the same with the storage. Both runs have to reach "all N steps passed".
+# The first line of the output says which mode it is: "GITS_BINARY=... COMBINED=0|1".
+# Success: "all 93 steps passed", exit code 0. Failure: the first check which fails prints
+# ".../auto.sh error: step N: what was expected and what was found" and ends with exit code 1.
 #
-# WARNING: it works on the ssh-agent of the terminal it is started in (SSH_AUTH_SOCK), like the
-# guide: it loads keys/key and keys/key2 with ssh-add, and removes them (reset_setup.sh removes
-# every key with "gits" in its label). Your other keys are not touched. It also generates
-# everything of the demo again (repoa, repob, gits_source, keys, ...: reset_setup.sh).
-# After a failed check the state is left as it is, to look at it. To clean:
+# WARNING: it uses the ssh-agent of your terminal (SSH_AUTH_SOCK): it loads keys/key and
+# keys/key2 and removes every key with "gits" in its label. Your other keys are not touched.
+# It generates everything of the demo again (reset_setup.sh). After a failure the state is left
+# as it is; to clean: /bin/bash examples/encrypt_os_ssh_agent/reset_setup.sh
 #
-#   /bin/bash examples/encrypt_os_ssh_agent/reset_setup.sh
-#
-# Not from the guide: the Ctrl+C step (it needs a person) and the "rm -rf" of everything at
-# the end.
+# Not from the guide: the Ctrl+C step (it needs a person) and the "rm -rf" at the end.
 #
 # RULES FOR EDITING THIS FILE
 #
-#  1. Flat and simple. No functions, no loops, no helper script, nothing sourced: the file is
-#     read from top to bottom and every line does what it says. Repeating the same "if" many
-#     times is fine and wanted. Don't replace it with something clever.
-#  2. One file. The scripts of the demo (reset_setup.sh, start.sh ...) are what is tested:
-#     they are only called.
-#  3. It is a reflection of ENCRYPT_PROCESS.md: the same commands in the same order, under the
-#     same section titles (the "# ===== N. title" comments). A command which is added to,
-#     changed in or removed from the guide is added, changed or removed here.
-#  4. One step is always this, in this order:
+#  1. Flat: no functions, no loops, nothing sourced, one file. Repeating the same "if" many
+#     times is wanted.
+#  2. It mirrors ENCRYPT_PROCESS.md: the same commands, the same order, the same section
+#     titles. A change in the guide is a change here.
+#  3. One step is always:
 #
 #       echo "=========================== step N"
-#       echo "what will happen and what is expected, one sentence for a person"
+#       echo "what will happen and what is expected"
 #
-#       OUT="$(the command 2>&1)"          when its output is checked (then: echo "${OUT}")
-#       STATUS="${?}"                      immediately after the command, nothing between
+#       OUT="$(the command 2>&1)"          (then: echo "${OUT}")
+#       STATUS="${?}"                      immediately after the command
 #
 #       if [[ ... ]]; then                 one "if" for one thing which is checked
 #         echo "${0} error: step N: what was expected and what was found, values in >...<"
@@ -63,39 +49,23 @@
 #       fi
 #
 #     A command whose output is not checked is called directly, without OUT="$(...)".
-#  5. The number N is written by hand, in the two "echo" lines and in every error of the step.
-#     After adding or removing a step in the middle, number the steps after it again.
-#  6. The directory: the script does "cd" to its own directory once, at the top, and every
-#     command is written relative to it. A command of a project is
-#     "(cd repoa && /bin/bash ../gits.sh ...)", inside OUT="$(...)" without the brackets
-#     ("$(...)" is a subshell already). Never a "cd" which stays. A variable for one command
-#     is written in front of it: GITS_ENCRYPTION_SOCKET= /bin/bash ...
-#  7. What to check: what the command was SUPPOSED TO CHANGE and, when it was supposed to
-#     change nothing, that nothing changed. Look at the result itself (the file in the storage,
-#     the number of commits and the last commit of gits_source, the keys in the ssh-agent, the
-#     socket and the pid file in tmp), not only at what the command printed. A command which
-#     only shows something (cat, ls, ssh-keygen -lf) gets a check of its output. Not every
-#     command needs many checks, but every step has at least one.
-#  8. A command which is expected to fail is a normal step: check its exit code and its
-#     message, and that nothing was changed.
-#  9. Every check ends the script when it fails ("exit 1"): no check is skipped.
-# 10. Nothing is hardcoded which is generated: fingerprints come from the key files (KEY,
-#     KEY2), paths from _DIR. A and B are the directories of the two projects in the storage.
-# 11. No questions and no waiting: the script never needs a person. A command which would wait
-#     for Enter gets "< /dev/null".
-# 12. It has to end clean after success: no server running, the keys of the demo out of the
-#     ssh-agent.
+#  4. N is written by hand. After adding or removing a step, number the following ones again.
+#  5. One "cd" to the directory of the script, at the top. A command of a project is
+#     "(cd repoa && /bin/bash ../gits.sh ...)". A variable for one command goes in front of it.
+#  6. Check the result itself (the file in the storage, the commits of gits_source, the keys in
+#     the ssh-agent, tmp/), not only what the command printed. Every step has at least one
+#     check. A command which is expected to fail: check its exit code, its message, and that
+#     nothing changed.
+#  7. Nothing generated is hardcoded: fingerprints come from the key files (KEY, KEY2).
+#  8. No questions, no waiting: a command which would wait for Enter gets "< /dev/null".
+#     The one exception is at the top: when stdin is a terminal, "gits --env" and one key.
+#  9. It ends clean: no server running, the keys of the demo out of the ssh-agent.
+# 10. Two binaries, one list of steps. A step only about the server is wrapped in
+#     "if [[ "${COMBINED}" == "1" ]]; then echo skipped; else ... fi". Nothing else may depend
+#     on COMBINED: a difference in what the two binaries do with the storage is a bug.
 #
-# 13. Two binaries, one list of steps (COMBINED: 0 the default binary with the server, 1
-#     gits_combined). A step which makes sense only with the server is wrapped as a whole in
-#     "if [[ "${COMBINED}" == "1" ]]; then echo skipped; else ... fi". A single check which
-#     makes sense only with the server gets "${COMBINED}" == "0" in its condition. Nothing
-#     else may depend on COMBINED: a difference in what the two binaries do with the storage
-#     is a bug, not something to write around.
-#
-# How an encrypted file is recognized in the checks: its first line is "#ssenc1 lines ..."
-# (text) or "#ssenc1 blob ..." (binary), and the key line "#slot ssh ssh-ed25519 <fingerprint> ..."
-# says which key opens it.
+# An encrypted file in the checks: first line "#ssenc1 lines ..." (text) or "#ssenc1 blob ..."
+# (binary); the line "#slot ssh ssh-ed25519 <fingerprint> ..." says which key opens it.
 #
 
 _SHELL="$(ps -p $$ -o comm=)"; # bash || sh || zsh
@@ -129,17 +99,36 @@ if [[ ! -f "${GITS_BINARY}" ]]; then
   exit 1
 fi
 
-# 0: the default binary, it encrypts through the server of this demo
-# 1: another binary: gits_combined, it encrypts by itself, there is no server
-COMBINED="1"
-if [[ "${GITS_BINARY}" -ef "${GITS_BINARY_DEFAULT}" ]]; then
-  COMBINED="0"
-fi
-
-echo "GITS_BINARY=${GITS_BINARY} COMBINED=${COMBINED}"
-
 # every command below is started from this directory
 cd "${_DIR}"
+
+# Started by a person (stdin is a terminal): show the env vars gits will really see (gits.sh
+# sources env.sh, then "gits --env" prints them) and wait for a key, to look at them before
+# the 93 steps start. Not a terminal (tests/test020, a pipeline, "< /dev/null"): nothing of this
+if [[ -t 0 ]]; then
+  echo ""
+  echo "# variables of the demo (env.sh) which gits itself doesn't read: they are for the server"
+  echo "# with gits_combined there is no server: GITS_ENCRYPTION_SSH_PUBLIC_KEY is read by gits_combined itself,"
+  echo "# SSENC_BINARY and GITS_DEMO_LOG are not used by anything (the encryption is inside the binary)"
+  # in brackets: env.sh is read in a subshell, this script itself gets nothing from it
+  (
+    source env.sh
+    echo "export SSENC_BINARY=${SSENC_BINARY}"
+    echo "export GITS_ENCRYPTION_SSH_PUBLIC_KEY=${GITS_ENCRYPTION_SSH_PUBLIC_KEY}"
+    echo "export GITS_DEMO_LOG=${GITS_DEMO_LOG}"
+  )
+  echo ""
+  echo "# variables gits reads (gits --env export)"
+  /bin/bash gits.sh --env export
+  echo ""
+  read -n 1 -s -r -p "these are the env vars gits sees. Press any key to start (Esc or Ctrl+C to stop) ..." PRESSED
+  echo ""
+  # Esc is the one byte 27 (an arrow key starts with it too: it stops the script as well)
+  if [[ "${PRESSED}" == $'\e' ]]; then
+    echo "${0}: stopped with Esc, nothing was executed"
+    exit 1
+  fi
+fi
 
 # the files of the two projects as they are in the storage
 A="gits_source/git@github.com:demo__repoa.git"

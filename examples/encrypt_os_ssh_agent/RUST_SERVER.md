@@ -79,7 +79,7 @@ the work, the rest is the test client and comments.
 | `start.sh`, `stop.sh`, a pid file      | somebody has to start the server before gits and stop it    | `GITS_START` / `GITS_EXIT`         |
 | a place for the socket                 | a path shorter than about 104 characters                    | `tmp/` of the demo                 |
 | `SSH_AUTH_SOCK` passed down            | terminal -> gits -> `start.sh` -> server -> `ssenc`         | inherited, breaks when one link drops it |
-| 4 variables                            | `GITS_ENCRYPTION_SOCKET`, `GITS_ENCRYPTION_SSH_PUBLIC_KEY`, `GITS_DEMO_SSENC`, `GITS_DEMO_LOG` | `env.sh` |
+| 4 variables                            | `GITS_ENCRYPTION_SOCKET`, `GITS_ENCRYPTION_SSH_PUBLIC_KEY`, `SSENC_BINARY`, `GITS_DEMO_LOG` | `env.sh` |
 
 And what it costs at run time, for every gits command: one Node.js process started and
 stopped, a test (`server.js test`: 2 more `ssenc` processes), then for every encrypted file one
@@ -184,7 +184,7 @@ private key never has to be in a file gits can read.
 | `server.ts`, `server.js`, Node.js, esbuild, `package.json`  | nothing                                            |
 | the `ssenc` binary, `encrypt.sh`, a checkout of encrypt     | nothing at run time (cargo fetches it at build time) |
 | `start.sh`, `stop.sh`, pid file, `GITS_START` / `GITS_EXIT` | nothing                                            |
-| `GITS_ENCRYPTION_SOCKET`, `GITS_DEMO_SSENC`, `GITS_DEMO_LOG` | nothing                                           |
+| `GITS_ENCRYPTION_SOCKET`, `SSENC_BINARY`, `GITS_DEMO_LOG` | nothing                                           |
 | `SSH_AUTH_SOCK` inherited through 4 processes               | read by gits itself, in the terminal you are in    |
 | one process for every file + the test before                | function calls                                     |
 

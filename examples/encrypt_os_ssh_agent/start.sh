@@ -51,7 +51,7 @@ mkdir -p "${GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES}/tmp"
 
 # 1. The server, in the background. Its output is the log (or nothing).
 #    server.js (built from server.ts) and the binary which encrypts are prepared by encrypt.sh
-if [[ ! -f "${_DIR}/server.js" || "${_DIR}/server.ts" -nt "${_DIR}/server.js" ]] || ! command -v "${GITS_DEMO_SSENC}" > /dev/null; then
+if [[ ! -f "${_DIR}/server.js" || "${_DIR}/server.ts" -nt "${_DIR}/server.js" ]] || ! command -v "${SSENC_BINARY}" > /dev/null; then
   /bin/bash "${_DIR}/encrypt.sh" || fail "encrypt.sh failed, there is no server to start"
 fi
 
