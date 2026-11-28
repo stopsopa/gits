@@ -96,6 +96,9 @@ function auto {
   wait "${GUARD}" 2> /dev/null
   if [[ "${CODE}" != "0" ]]; then
     tail -n 25 "${WORK}/${1}.log"
+    # a run which stopped in the middle may leave the server of the demo running: it would hold
+    # the output of this test open, and the test would wait for it forever
+    /bin/bash "${_ROOT}/examples/encrypt_os_ssh_agent/stop.sh" > /dev/null 2>&1
   fi
   echo "exit code ${CODE}"
   grep -o "COMBINED=[01]" "${WORK}/${1}.log" | head -n 1
@@ -103,7 +106,7 @@ function auto {
 }
 
 # seconds one run of auto.sh may take (about 15 on a laptop), see function auto
-LIMIT="3"
+LIMIT="90"
 
 STEPS="$(grep -c '^echo "=========================== step ' "${AUTO}")"
 
