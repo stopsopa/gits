@@ -35,6 +35,14 @@ PID_FILE="${GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES}/tmp/server.pid"
 PID="$(cat "${PID_FILE}" 2> /dev/null)"
 if [[ -n "${PID}" && "$(ps -p "${PID}" -o command= 2> /dev/null)" == *"encrypt_os_ssh_agent/server."* ]]; then
   kill "${PID}"
+  # kill only sends the signal: the process ends a moment later. This script returns when the
+  # server is really gone (it gives up after 3 seconds), so "stopped" is true for what runs next
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30; do
+    if ! kill -0 "${PID}" 2> /dev/null; then
+      break
+    fi
+    sleep 0.1
+  done
 fi
 
 rm -f "${PID_FILE}" "${GITS_ENCRYPTION_SOCKET}"
