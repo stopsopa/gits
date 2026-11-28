@@ -99,6 +99,17 @@ if [[ ! -f "${GITS_BINARY}" ]]; then
   exit 1
 fi
 
+# DON'T REMOVE: the steps below read COMBINED (which of them are skipped), and tests/test020
+# reads the printed line to know in which mode the run really was.
+# 0: the default binary, it encrypts through the server of this demo
+# 1: another binary: gits_combined, it encrypts by itself, there is no server
+COMBINED="1"
+if [[ "${GITS_BINARY}" -ef "${GITS_BINARY_DEFAULT}" ]]; then
+  COMBINED="0"
+fi
+
+echo "GITS_BINARY=${GITS_BINARY} COMBINED=${COMBINED}"
+
 # every command below is started from this directory
 cd "${_DIR}"
 
