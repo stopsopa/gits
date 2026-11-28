@@ -104,3 +104,118 @@ echo "API_KEY=changed" > repoa/.env
 (cd repoa && /bin/bash ../gits.sh pull --yes)
 
 cat repoa/.env
+
+ls tmp
+
+cat server.log
+
+/bin/bash reset_setup.sh
+
+ssh-add keys/key keys/key2
+
+# < /dev/null: without a terminal there is only the warning, no waiting for Enter
+(cd repoa && GITS_ENCRYPTION_SOCKET= /bin/bash ../gits.sh push --yes < /dev/null)
+
+cat "gits_source/git@github.com:demo__repoa.git/.env"
+
+(cd repoa && GITS_ENCRYPTION_SOCKET= /bin/bash ../gits.sh diff)
+
+(cd repoa && /bin/bash ../gits.sh diff)
+
+(cd repoa && /bin/bash ../gits.sh crypt status)
+
+(cd repoa && /bin/bash ../gits.sh crypt encrypt)
+
+(cd repoa && /bin/bash ../gits.sh crypt encrypt --yes)
+
+(cd repob && /bin/bash ../gits.sh push --yes)
+
+/bin/bash gits.sh crypt status all
+
+ssh-keygen -lf keys/key.pub
+
+head -n 1 "gits_source/git@github.com:demo__repob.git/secrets/token.txt"
+
+head -n 1 "gits_source/git@github.com:demo__repob.git/secrets/cert.bin"
+
+(cd repoa && GITS_ENCRYPTION_SOCKET= /bin/bash ../gits.sh diff)
+
+/bin/bash gits.sh crypt decrypt --storage
+
+/bin/bash gits.sh crypt decrypt --storage --yes
+
+cat "gits_source/git@github.com:demo__repoa.git/.env"
+
+cmp repob/secrets/cert.bin "gits_source/git@github.com:demo__repob.git/secrets/cert.bin" && echo identical
+
+git -C gits_source log --oneline
+
+(cd repoa && GITS_ENCRYPTION_SOCKET= /bin/bash ../gits.sh diff)
+
+KEY="$(ssh-keygen -lf keys/key.pub | cut -d " " -f 2)"
+
+KEY2="$(ssh-keygen -lf keys/key2.pub | cut -d " " -f 2)"
+
+echo "${KEY}"
+
+echo "${KEY2}"
+
+GITS_ENCRYPTION_SSH_KEY="${KEY2}" /bin/bash gits.sh crypt encrypt all --yes
+
+/bin/bash gits.sh crypt status --storage
+
+ssh-keygen -lf keys/key2.pub
+
+(cd repoa && /bin/bash ../gits.sh diff)
+
+(cd repoa && GITS_ENCRYPTION_SSH_KEY="${KEY2}" /bin/bash ../gits.sh diff)
+
+/bin/bash reset_setup.sh
+
+ssh-add keys/key keys/key2
+
+(cd repoa && /bin/bash ../gits.sh push --yes)
+
+(cd repob && /bin/bash ../gits.sh push --yes)
+
+/bin/bash gits.sh crypt status all
+
+/bin/bash gits.sh crypt rekey --storage --yes
+
+GITS_ENCRYPTION_REKEY_SSH_KEY="${KEY2}" /bin/bash gits.sh crypt rekey --storage
+
+GITS_ENCRYPTION_REKEY_SSH_KEY="${KEY2}" /bin/bash gits.sh crypt rekey --storage --yes
+
+/bin/bash gits.sh crypt status --storage
+
+(cd repoa && /bin/bash ../gits.sh diff)
+
+(cd repoa && GITS_ENCRYPTION_SSH_KEY="${KEY2}" /bin/bash ../gits.sh diff)
+
+git -C gits_source log --oneline | head -n 1
+
+(cd repoa && GITS_ENCRYPTION_SSH_KEY="${KEY2}" GITS_ENCRYPTION_REKEY_SSH_KEY="${KEY}" /bin/bash ../gits.sh crypt rekey --rewrap-only --yes)
+
+git -C gits_source show --stat HEAD
+
+(cd repoa && /bin/bash ../gits.sh diff)
+
+/bin/bash gits.sh crypt status --storage
+
+(cd repoa && GITS_ENCRYPTION_SSH_KEY="SHA256:nosuchkey" /bin/bash ../gits.sh diff; echo "exit code $?")
+
+ls tmp
+
+ssh-add -d keys/key.pub
+
+(cd repoa && /bin/bash ../gits.sh diff)
+
+ssh-add keys/key
+
+(cd repoa && /bin/bash ../gits.sh diff)
+
+ssh-add -d keys/key.pub keys/key2.pub
+
+ssh-add -l
+
+/bin/bash stop.sh
