@@ -75,10 +75,25 @@ unset GITS_BINARY GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES GITS_ENCRYPTION_SO
 # Runs auto.sh with its output in ${WORK}/${1}.log. Prints its exit code, which of the two kinds
 # of binary auto.sh took it for (COMBINED=0|1) and its last line (without the path of the
 # binary), and, when it failed, the end of the log: that is where auto.sh says which step and
-# what was wrong
+# what was wrong. A run longer than ${LIMIT} seconds is stopped
 function auto {
-  /bin/bash "${AUTO}" > "${WORK}/${1}.log" 2>&1 < /dev/null
+  /bin/bash "${AUTO}" > "${WORK}/${1}.log" 2>&1 < /dev/null &
+  local PID="${!}"
+  # the guard: a step which waits for something which never comes (it happened on Linux, where
+  # nc doesn't end when its input ends) must end here with the log, not with the time limit of
+  # the whole pipeline, which shows nothing. The step which waits is the last one in the log
+  (
+    sleep "${LIMIT}"
+    echo "${0} error: auto.sh still runs after ${LIMIT} seconds, it is stopped" >> "${WORK}/${1}.log"
+    pkill -P "${PID}"
+    kill "${PID}"
+  ) > /dev/null 2>&1 &
+  local GUARD="${!}"
+  wait "${PID}" 2> /dev/null
   local CODE="${?}"
+  pkill -P "${GUARD}" 2> /dev/null
+  kill "${GUARD}" 2> /dev/null
+  wait "${GUARD}" 2> /dev/null
   if [[ "${CODE}" != "0" ]]; then
     tail -n 25 "${WORK}/${1}.log"
   fi
@@ -86,6 +101,9 @@ function auto {
   grep -o "COMBINED=[01]" "${WORK}/${1}.log" | head -n 1
   tail -n 1 "${WORK}/${1}.log" | sed 's/ (GITS_BINARY=.*//'
 }
+
+# seconds one run of auto.sh may take (about 15 on a laptop), see function auto
+LIMIT="3"
 
 STEPS="$(grep -c '^echo "=========================== step ' "${AUTO}")"
 

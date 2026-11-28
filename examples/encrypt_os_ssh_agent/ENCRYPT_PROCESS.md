@@ -285,8 +285,9 @@ server) and in quotes:
 
 ```sh
 # one request: the line goes to the socket, the reply line is printed.
-# sleep: nc must not close the connection before the reply came
-function ask { (echo "${1}"; sleep 0.3) | nc -U examples/encrypt_os_ssh_agent/tmp/ssenc.sock; }
+# sleep: nc of macOS must not close the connection before the reply came
+# -w 1:  nc of Linux doesn't end when its input ends, it ends after 1 s of silence
+function ask { (echo "${1}"; sleep 0.3) | nc -w 1 -U examples/encrypt_os_ssh_agent/tmp/ssenc.sock; }
 
 mkdir -p examples/encrypt_os_ssh_agent/tmp/hand
 H="${PWD}/examples/encrypt_os_ssh_agent/tmp/hand"

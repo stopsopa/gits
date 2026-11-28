@@ -123,7 +123,9 @@ Not needed for the rest (gits calls `start.sh` and `stop.sh` itself), only to se
 /bin/bash examples/base64_md5/start.sh; echo "exit code $?"     # 0: the server answers, a file went there and back
 
 # one request: the line goes to the socket, the reply line is printed
-function ask { (echo "${1}"; sleep 0.3) | nc -U examples/base64_md5/tmp/base64_md5.sock; }
+# sleep: nc of macOS must not close the connection before the reply came
+# -w 1:  nc of Linux doesn't end when its input ends, it ends after 1 s of silence
+function ask { (echo "${1}"; sleep 0.3) | nc -w 1 -U examples/base64_md5/tmp/base64_md5.sock; }
 
 mkdir -p examples/base64_md5/tmp/hand
 H="${PWD}/examples/base64_md5/tmp/hand"

@@ -255,6 +255,10 @@ EEE
 
 /bin/bash tests/test019/test.sh || CODE=1
 
+hide_configs
+
+cat <<EEE
+
 =============== tests/test020/test.sh ===============
 
 EEE

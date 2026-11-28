@@ -491,14 +491,14 @@ else
 fi
 
 echo "=========================== step 14"
-echo "one request by hand: encode. sleep: nc must not close the connection before the reply came"
+echo "one request by hand: encode. sleep: nc of macOS must not close the connection before the reply came. -w 1: nc of Linux must not wait forever after it"
 
 # a step of the server: not for gits_combined, which has none
 if [[ "${COMBINED}" == "1" ]]; then
   echo "skipped: gits_combined has no server"
 else
 
-  OUT="$( ((echo "encode \"${H}/plain.txt\" \"${H}/encrypted.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  OUT="$( ((echo "encode \"${H}/plain.txt\" \"${H}/encrypted.txt\""; sleep 0.3) | nc -w 1 -U tmp/ssenc.sock) 2>&1)"
   STATUS="${?}"
   echo "${OUT}"
 
@@ -561,7 +561,7 @@ if [[ "${COMBINED}" == "1" ]]; then
   echo "skipped: gits_combined has no server"
 else
 
-  OUT="$( ((echo "decode \"${H}/encrypted.txt\" \"${H}/back.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  OUT="$( ((echo "decode \"${H}/encrypted.txt\" \"${H}/back.txt\""; sleep 0.3) | nc -w 1 -U tmp/ssenc.sock) 2>&1)"
   STATUS="${?}"
   echo "${OUT}"
 
@@ -609,7 +609,7 @@ if [[ "${COMBINED}" == "1" ]]; then
   echo "skipped: gits_combined has no server"
 else
 
-  OUT="$( (head -c 100 /dev/urandom > "${H}/plain.bin" && (echo "encode \"${H}/plain.bin\" \"${H}/encrypted.bin\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  OUT="$( (head -c 100 /dev/urandom > "${H}/plain.bin" && (echo "encode \"${H}/plain.bin\" \"${H}/encrypted.bin\""; sleep 0.3) | nc -w 1 -U tmp/ssenc.sock) 2>&1)"
   STATUS="${?}"
   echo "${OUT}"
 
@@ -657,7 +657,7 @@ if [[ "${COMBINED}" == "1" ]]; then
   echo "skipped: gits_combined has no server"
 else
 
-  OUT="$( ((echo "decode \"${H}/plain.txt\" \"${H}/x.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  OUT="$( ((echo "decode \"${H}/plain.txt\" \"${H}/x.txt\""; sleep 0.3) | nc -w 1 -U tmp/ssenc.sock) 2>&1)"
   STATUS="${?}"
   echo "${OUT}"
 
@@ -681,7 +681,7 @@ if [[ "${COMBINED}" == "1" ]]; then
   echo "skipped: gits_combined has no server"
 else
 
-  OUT="$( ((echo "hello"; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  OUT="$( ((echo "hello"; sleep 0.3) | nc -w 1 -U tmp/ssenc.sock) 2>&1)"
   STATUS="${?}"
   echo "${OUT}"
 
@@ -705,7 +705,7 @@ if [[ "${COMBINED}" == "1" ]]; then
   echo "skipped: gits_combined has no server"
 else
 
-  OUT="$( ((echo "rekey \"${H}/encrypted.txt\" \"${H}/rekeyed.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  OUT="$( ((echo "rekey \"${H}/encrypted.txt\" \"${H}/rekeyed.txt\""; sleep 0.3) | nc -w 1 -U tmp/ssenc.sock) 2>&1)"
   STATUS="${?}"
   echo "${OUT}"
 
