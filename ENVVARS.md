@@ -22,6 +22,15 @@ GITS_ENCRYPTION_DETECT=""
     0 yes (what it prints is shown by gits crypt status), 1 no. Not defined: the built-in rule,
     the files of https://github.com/stopsopa/encrypt. See examples/base64_md5
 
+GITS_ENCRYPTION_SSH_PUBLIC_KEY="SHA256:..."
+    only the binary gits_combined (compile_combined.sh, the encryption compiled in), and only
+    when GITS_ENCRYPTION_SOCKET is not defined: the key it encrypts ':e:' files with by itself.
+    Fingerprint of a key loaded in the ssh-agent (ssh-add -l), or the path of its .pub file.
+    See README.md, chapter gits_combined
+
+GITS_ENCRYPTION_REKEY_SSH_KEY=""
+    only gits_combined: the key stored files get by: gits crypt rekey. The same form
+
 GITS_<COMMAND>_<EVENT>="~/.gits/events/script.sh"
 GITS_<COMMAND>_ALL="~/.gits/events/script.sh"
 GITS_ALL="~/.gits/events/script.sh"

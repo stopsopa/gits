@@ -111,7 +111,7 @@ GITS_LIST=(
 | `GITS_ENCRYPTION_SOCKET` | `examples/base64_md5/tmp/base64_md5.sock` | **the socket.** gits reads it: where it sends its requests. Defined as an empty text (`GITS_ENCRYPTION_SOCKET= /bin/bash gits.sh ...`): no socket, the wrapper starts gits without it and without `start.sh` / `stop.sh` |
 | `GITS_ENCRYPTION_DETECT` | `examples/base64_md5/detect.sh` | **the detection.** gits reads it: the script which says whether a stored file is an encoded one. Defined as an empty text: the built-in rule of gits (step 6) |
 | `GITS_DEMO_LOG` | `examples/base64_md5/server.log` | log of the server. Empty (`GITS_DEMO_LOG=""`): no log |
-| `GITS_DEMO_BIN` | `bin/<arch>/gits` | the gits binary `gits.sh` starts |
+| `GITS_BINARY` | `bin/<arch>/gits` | the gits binary `gits.sh` starts |
 | `GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES` | `examples/base64_md5` | where everything generated goes |
 
 ## 3. The server and the format by hand

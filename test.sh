@@ -5,6 +5,7 @@
 # Run it from the root of the repository, after compiling:
 #
 #   /bin/bash compile.sh
+#   /bin/bash compile_combined.sh       (the second binary: tests/test020 needs both)
 #   /bin/bash test.sh
 #
 # To run just one test call it directly:
@@ -38,6 +39,8 @@
 #           ssh-agent of the terminal (in the test: a private agent in that role)
 # test019   the demo examples/base64_md5: an encoder process which is not the encrypt project
 #           (<md5>:<base64>), and GITS_ENCRYPTION_DETECT: gits knows only the protocol
+# test020   examples/encrypt_os_ssh_agent/auto.sh (the whole guide of that demo, every command with
+#           checks) with both binaries: bin/<arch>/gits and bin/<arch>/gits_combined
 #
 
 CODE=0
@@ -251,6 +254,12 @@ cat <<EEE
 EEE
 
 /bin/bash tests/test019/test.sh || CODE=1
+
+=============== tests/test020/test.sh ===============
+
+EEE
+
+/bin/bash tests/test020/test.sh || CODE=1
 
 hide_configs
 

@@ -16,6 +16,18 @@
 #
 #   /bin/bash examples/encrypt_os_ssh_agent/auto.sh        (from any directory)
 #
+# Which gits binary is tested: env var GITS_BINARY. Not defined: the one compiled here
+# (/bin/bash compile.sh: bin/<arch>/gits), which encrypts through the server of this demo
+# (start.sh, the socket, stop.sh). Any other binary is taken for "gits_combined"
+# (/bin/bash compile_combined.sh), the gits with the encryption compiled in:
+#
+#   GITS_BINARY=bin/arm64/gits_combined /bin/bash examples/encrypt_os_ssh_agent/auto.sh
+#
+# Then gits.sh starts it without GITS_START, GITS_EXIT and GITS_ENCRYPTION_SOCKET (see env.sh)
+# and the steps which are about the server itself are skipped ("skipped: gits_combined has no
+# server"). Every other step is the same command with the same checks: both binaries have to
+# do the same with the storage. Both runs have to reach "all N steps passed".
+#
 # WARNING: it works on the ssh-agent of the terminal it is started in (SSH_AUTH_SOCK), like the
 # guide: it loads keys/key and keys/key2 with ssh-add, and removes them (reset_setup.sh removes
 # every key with "gits" in its label). Your other keys are not touched. It also generates
@@ -74,6 +86,13 @@
 # 12. It has to end clean after success: no server running, the keys of the demo out of the
 #     ssh-agent.
 #
+# 13. Two binaries, one list of steps (COMBINED: 0 the default binary with the server, 1
+#     gits_combined). A step which makes sense only with the server is wrapped as a whole in
+#     "if [[ "${COMBINED}" == "1" ]]; then echo skipped; else ... fi". A single check which
+#     makes sense only with the server gets "${COMBINED}" == "0" in its condition. Nothing
+#     else may depend on COMBINED: a difference in what the two binaries do with the storage
+#     is a bug, not something to write around.
+#
 # How an encrypted file is recognized in the checks: its first line is "#ssenc1 lines ..."
 # (text) or "#ssenc1 blob ..." (binary), and the key line "#slot ssh ssh-ed25519 <fingerprint> ..."
 # says which key opens it.
@@ -92,6 +111,32 @@ case ${_SHELL} in
     _DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd -P )"
     ;;
 esac
+
+# The gits binary which is tested (gits.sh starts it: env.sh reads the same variable).
+# Default: the one compiled here by compile.sh
+GITS_BINARY_DEFAULT="$(ls "${_DIR}"/../../bin/*/gits 2> /dev/null | head -n 1)"
+GITS_BINARY="${GITS_BINARY:-${GITS_BINARY_DEFAULT}}"
+
+# a relative path is relative to the directory this script was started from
+if [[ "${GITS_BINARY}" != /* ]]; then
+  GITS_BINARY="$(pwd)/${GITS_BINARY}"
+fi
+
+export GITS_BINARY
+
+if [[ ! -f "${GITS_BINARY}" ]]; then
+  echo "${0} error: gits binary not found GITS_BINARY=>${GITS_BINARY}<, compile it: /bin/bash compile.sh (or compile_combined.sh)"
+  exit 1
+fi
+
+# 0: the default binary, it encrypts through the server of this demo
+# 1: another binary: gits_combined, it encrypts by itself, there is no server
+COMBINED="1"
+if [[ "${GITS_BINARY}" -ef "${GITS_BINARY_DEFAULT}" ]]; then
+  COMBINED="0"
+fi
+
+echo "GITS_BINARY=${GITS_BINARY} COMBINED=${COMBINED}"
 
 # every command below is started from this directory
 cd "${_DIR}"
@@ -180,22 +225,29 @@ fi
 echo "=========================== step 4"
 echo "encrypt.sh: server.ts -> server.js, and the ssenc binary copied to bin/"
 
-/bin/bash encrypt.sh
-STATUS="${?}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 4: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  /bin/bash encrypt.sh
+  STATUS="${?}"
 
-if [[ ! -e "server.js" ]]; then
-  echo "${0} error: step 4: file or directory >server.js< doesn't exist"
-  exit 1
-fi
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 4: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
 
-if [[ ! -e "bin/ssenc" ]]; then
-  echo "${0} error: step 4: file or directory >bin/ssenc< doesn't exist"
-  exit 1
+  if [[ ! -e "server.js" ]]; then
+    echo "${0} error: step 4: file or directory >server.js< doesn't exist"
+    exit 1
+  fi
+
+  if [[ ! -e "bin/ssenc" ]]; then
+    echo "${0} error: step 4: file or directory >bin/ssenc< doesn't exist"
+    exit 1
+  fi
+
 fi
 
 # ================================================================
@@ -328,371 +380,498 @@ fi
 echo "=========================== step 10"
 echo "start.sh by hand: the server runs, and one test file went through the socket"
 
-/bin/bash start.sh
-STATUS="${?}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 10: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  /bin/bash start.sh
+  STATUS="${?}"
 
-if [[ ! -S tmp/ssenc.sock ]] || ! kill -0 "$(cat tmp/server.pid)" 2> /dev/null; then
-  echo "${0} error: step 10: the server is not running: no socket >tmp/ssenc.sock< or no process of >tmp/server.pid<, directory >tmp< has: >$(ls tmp)<"
-  exit 1
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 10: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if [[ ! -S tmp/ssenc.sock ]] || ! kill -0 "$(cat tmp/server.pid)" 2> /dev/null; then
+    echo "${0} error: step 10: the server is not running: no socket >tmp/ssenc.sock< or no process of >tmp/server.pid<, directory >tmp< has: >$(ls tmp)<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 11"
 echo "ls tmp: the socket and the pid file of the server"
 
-OUT="$(ls tmp 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 11: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  OUT="$(ls tmp 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ "${OUT}" != *"ssenc.sock"* ]]; then
-  echo "${0} error: step 11: the output doesn't have >ssenc.sock<"
-  exit 1
-fi
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 11: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
 
-if [[ "${OUT}" != *"server.pid"* ]]; then
-  echo "${0} error: step 11: the output doesn't have >server.pid<"
-  exit 1
+  if [[ "${OUT}" != *"ssenc.sock"* ]]; then
+    echo "${0} error: step 11: the output doesn't have >ssenc.sock<"
+    exit 1
+  fi
+
+  if [[ "${OUT}" != *"server.pid"* ]]; then
+    echo "${0} error: step 11: the output doesn't have >server.pid<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 12"
 echo "the log of the server: it listens, and the test of start.sh encrypted and decrypted a file"
 
-OUT="$(cat server.log 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 12: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
+  OUT="$(cat server.log 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
+
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 12: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if [[ "${OUT}" != *"listening on"* ]]; then
+    echo "${0} error: step 12: the output doesn't have >listening on<"
+    exit 1
+  fi
+
+  if [[ "${OUT}" != *" encrypted "* ]]; then
+    echo "${0} error: step 12: the output doesn't have > encrypted <"
+    exit 1
+  fi
+
+  if [[ "${OUT}" != *" decrypted "* ]]; then
+    echo "${0} error: step 12: the output doesn't have > decrypted <"
+    exit 1
+  fi
+
 fi
 
-if [[ "${OUT}" != *"listening on"* ]]; then
-  echo "${0} error: step 12: the output doesn't have >listening on<"
-  exit 1
-fi
-
-if [[ "${OUT}" != *" encrypted "* ]]; then
-  echo "${0} error: step 12: the output doesn't have > encrypted <"
-  exit 1
-fi
-
-if [[ "${OUT}" != *" decrypted "* ]]; then
-  echo "${0} error: step 12: the output doesn't have > decrypted <"
-  exit 1
-fi
-
+# (only used by the steps of the server)
 # absolute: the server resolves paths against the directory it was started in
 H="${_DIR}/tmp/hand"
 
 echo "=========================== step 13"
 echo "a file to encrypt by hand"
 
-mkdir -p tmp/hand && printf "API_KEY=by-hand\nDB_PASSWORD=secret\n" > "${H}/plain.txt"
-STATUS="${?}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 13: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  mkdir -p tmp/hand && printf "API_KEY=by-hand\nDB_PASSWORD=secret\n" > "${H}/plain.txt"
+  STATUS="${?}"
 
-if ! grep -q -F "API_KEY=by-hand" "${H}/plain.txt"; then
-  echo "${0} error: step 13: file >${H}/plain.txt< doesn't have >API_KEY=by-hand<"
-  exit 1
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 13: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if ! grep -q -F "API_KEY=by-hand" "${H}/plain.txt"; then
+    echo "${0} error: step 13: file >${H}/plain.txt< doesn't have >API_KEY=by-hand<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 14"
 echo "one request by hand: encode. sleep: nc must not close the connection before the reply came"
 
-OUT="$( ((echo "encode \"${H}/plain.txt\" \"${H}/encrypted.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${OUT}" != *"ok encode"* ]]; then
-  echo "${0} error: step 14: the output doesn't have >ok encode<"
-  exit 1
-fi
+  OUT="$( ((echo "encode \"${H}/plain.txt\" \"${H}/encrypted.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ "$(head -n 1 "${H}/encrypted.txt")" != "#ssenc1 lines "* ]] || ! grep -a -q "^#slot ssh ssh-ed25519 ${KEY} " "${H}/encrypted.txt"; then
-  echo "${0} error: step 14: file >${H}/encrypted.txt< is not encrypted (lines) with the key KEY=>${KEY}<, its first lines: >$(head -n 2 "${H}/encrypted.txt" | cut -c 1-90)<"
-  exit 1
-fi
+  if [[ "${OUT}" != *"ok encode"* ]]; then
+    echo "${0} error: step 14: the output doesn't have >ok encode<"
+    exit 1
+  fi
 
-if grep -q -F "by-hand" "${H}/encrypted.txt"; then
-  echo "${0} error: step 14: file >${H}/encrypted.txt< has >by-hand<, it was not supposed to"
-  exit 1
+  if [[ "$(head -n 1 "${H}/encrypted.txt")" != "#ssenc1 lines "* ]] || ! grep -a -q "^#slot ssh ssh-ed25519 ${KEY} " "${H}/encrypted.txt"; then
+    echo "${0} error: step 14: file >${H}/encrypted.txt< is not encrypted (lines) with the key KEY=>${KEY}<, its first lines: >$(head -n 2 "${H}/encrypted.txt" | cut -c 1-90)<"
+    exit 1
+  fi
+
+  if grep -q -F "by-hand" "${H}/encrypted.txt"; then
+    echo "${0} error: step 14: file >${H}/encrypted.txt< has >by-hand<, it was not supposed to"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 15"
 echo "the encrypted file: the header, one key line with the fingerprint of the key, one line for a line"
 
-OUT="$(cat "${H}/encrypted.txt" 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 15: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  OUT="$(cat "${H}/encrypted.txt" 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ "${OUT}" != *"#ssenc1 lines"* ]]; then
-  echo "${0} error: step 15: the output doesn't have >#ssenc1 lines<"
-  exit 1
-fi
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 15: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
 
-if [[ "${OUT}" != *"#slot ssh ssh-ed25519 ${KEY} "* ]]; then
-  echo "${0} error: step 15: the output doesn't have >#slot ssh ssh-ed25519 ${KEY} <"
-  exit 1
-fi
+  if [[ "${OUT}" != *"#ssenc1 lines"* ]]; then
+    echo "${0} error: step 15: the output doesn't have >#ssenc1 lines<"
+    exit 1
+  fi
 
-if [[ "$(echo "${OUT}" | wc -l | tr -d " ")" != "4" ]]; then
-  echo "${0} error: step 15: the encrypted file was supposed to have 4 lines (header, key line, 2 lines of the content)"
-  exit 1
+  if [[ "${OUT}" != *"#slot ssh ssh-ed25519 ${KEY} "* ]]; then
+    echo "${0} error: step 15: the output doesn't have >#slot ssh ssh-ed25519 ${KEY} <"
+    exit 1
+  fi
+
+  if [[ "$(echo "${OUT}" | wc -l | tr -d " ")" != "4" ]]; then
+    echo "${0} error: step 15: the encrypted file was supposed to have 4 lines (header, key line, 2 lines of the content)"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 16"
 echo "decode: the encrypted file back to a plain one"
 
-OUT="$( ((echo "decode \"${H}/encrypted.txt\" \"${H}/back.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${OUT}" != *"ok decode"* ]]; then
-  echo "${0} error: step 16: the output doesn't have >ok decode<"
-  exit 1
-fi
+  OUT="$( ((echo "decode \"${H}/encrypted.txt\" \"${H}/back.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if ! cmp -s "${H}/plain.txt" "${H}/back.txt"; then
-  echo "${0} error: step 16: files >${H}/plain.txt< and >${H}/back.txt< differ (or one of them doesn't exist)"
-  exit 1
+  if [[ "${OUT}" != *"ok decode"* ]]; then
+    echo "${0} error: step 16: the output doesn't have >ok decode<"
+    exit 1
+  fi
+
+  if ! cmp -s "${H}/plain.txt" "${H}/back.txt"; then
+    echo "${0} error: step 16: files >${H}/plain.txt< and >${H}/back.txt< differ (or one of them doesn't exist)"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 17"
 echo "what was decrypted is what was encrypted"
 
-OUT="$( (diff "${H}/plain.txt" "${H}/back.txt" && echo identical) 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 17: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  OUT="$( (diff "${H}/plain.txt" "${H}/back.txt" && echo identical) 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ "${OUT}" != *"identical"* ]]; then
-  echo "${0} error: step 17: the output doesn't have >identical<"
-  exit 1
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 17: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if [[ "${OUT}" != *"identical"* ]]; then
+    echo "${0} error: step 17: the output doesn't have >identical<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 18"
 echo "a binary file: the same request, ssenc stores it in its other form (blob)"
 
-OUT="$( (head -c 100 /dev/urandom > "${H}/plain.bin" && (echo "encode \"${H}/plain.bin\" \"${H}/encrypted.bin\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${OUT}" != *"ok encode"* ]]; then
-  echo "${0} error: step 18: the output doesn't have >ok encode<"
-  exit 1
-fi
+  OUT="$( (head -c 100 /dev/urandom > "${H}/plain.bin" && (echo "encode \"${H}/plain.bin\" \"${H}/encrypted.bin\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ "$(head -n 1 "${H}/encrypted.bin")" != "#ssenc1 blob "* ]] || ! grep -a -q "^#slot ssh ssh-ed25519 ${KEY} " "${H}/encrypted.bin"; then
-  echo "${0} error: step 18: file >${H}/encrypted.bin< is not encrypted (blob) with the key KEY=>${KEY}<, its first lines: >$(head -n 2 "${H}/encrypted.bin" | cut -c 1-90)<"
-  exit 1
+  if [[ "${OUT}" != *"ok encode"* ]]; then
+    echo "${0} error: step 18: the output doesn't have >ok encode<"
+    exit 1
+  fi
+
+  if [[ "$(head -n 1 "${H}/encrypted.bin")" != "#ssenc1 blob "* ]] || ! grep -a -q "^#slot ssh ssh-ed25519 ${KEY} " "${H}/encrypted.bin"; then
+    echo "${0} error: step 18: file >${H}/encrypted.bin< is not encrypted (blob) with the key KEY=>${KEY}<, its first lines: >$(head -n 2 "${H}/encrypted.bin" | cut -c 1-90)<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 19"
 echo "the first line of the encrypted binary file"
 
-OUT="$(head -n 1 "${H}/encrypted.bin" 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 19: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  OUT="$(head -n 1 "${H}/encrypted.bin" 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ "${OUT}" != *"#ssenc1 blob"* ]]; then
-  echo "${0} error: step 19: the output doesn't have >#ssenc1 blob<"
-  exit 1
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 19: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if [[ "${OUT}" != *"#ssenc1 blob"* ]]; then
+    echo "${0} error: step 19: the output doesn't have >#ssenc1 blob<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 20"
 echo "an error is a reply too: decode of a file which is not encrypted -> MALFORMED, no output file"
 
-OUT="$( ((echo "decode \"${H}/plain.txt\" \"${H}/x.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${OUT}" != *"error MALFORMED"* ]]; then
-  echo "${0} error: step 20: the output doesn't have >error MALFORMED<"
-  exit 1
-fi
+  OUT="$( ((echo "decode \"${H}/plain.txt\" \"${H}/x.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ -e "${H}/x.txt" ]]; then
-  echo "${0} error: step 20: file or directory >${H}/x.txt< exists, it was not supposed to"
-  exit 1
+  if [[ "${OUT}" != *"error MALFORMED"* ]]; then
+    echo "${0} error: step 20: the output doesn't have >error MALFORMED<"
+    exit 1
+  fi
+
+  if [[ -e "${H}/x.txt" ]]; then
+    echo "${0} error: step 20: file or directory >${H}/x.txt< exists, it was not supposed to"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 21"
 echo "something which is not a request -> USAGE"
 
-OUT="$( ((echo "hello"; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${OUT}" != *"error USAGE"* ]]; then
-  echo "${0} error: step 21: the output doesn't have >error USAGE<"
-  exit 1
-fi
+  OUT="$( ((echo "hello"; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ "${OUT}" != *"not a request >hello<"* ]]; then
-  echo "${0} error: step 21: the output doesn't have >not a request >hello<<"
-  exit 1
+  if [[ "${OUT}" != *"error USAGE"* ]]; then
+    echo "${0} error: step 21: the output doesn't have >error USAGE<"
+    exit 1
+  fi
+
+  if [[ "${OUT}" != *"not a request >hello<"* ]]; then
+    echo "${0} error: step 21: the output doesn't have >not a request >hello<<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 22"
 echo "rekey from a server started without GITS_ENCRYPTION_REKEY_SSH_KEY -> USAGE, no output file"
 
-OUT="$( ((echo "rekey \"${H}/encrypted.txt\" \"${H}/rekeyed.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${OUT}" != *"error USAGE"* ]]; then
-  echo "${0} error: step 22: the output doesn't have >error USAGE<"
-  exit 1
-fi
+  OUT="$( ((echo "rekey \"${H}/encrypted.txt\" \"${H}/rekeyed.txt\""; sleep 0.3) | nc -U tmp/ssenc.sock) 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ "${OUT}" != *"GITS_ENCRYPTION_REKEY_SSH_KEY"* ]]; then
-  echo "${0} error: step 22: the output doesn't have >GITS_ENCRYPTION_REKEY_SSH_KEY<"
-  exit 1
-fi
+  if [[ "${OUT}" != *"error USAGE"* ]]; then
+    echo "${0} error: step 22: the output doesn't have >error USAGE<"
+    exit 1
+  fi
 
-if [[ -e "${H}/rekeyed.txt" ]]; then
-  echo "${0} error: step 22: file or directory >${H}/rekeyed.txt< exists, it was not supposed to"
-  exit 1
+  if [[ "${OUT}" != *"GITS_ENCRYPTION_REKEY_SSH_KEY"* ]]; then
+    echo "${0} error: step 22: the output doesn't have >GITS_ENCRYPTION_REKEY_SSH_KEY<"
+    exit 1
+  fi
+
+  if [[ -e "${H}/rekeyed.txt" ]]; then
+    echo "${0} error: step 22: file or directory >${H}/rekeyed.txt< exists, it was not supposed to"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 23"
 echo "the log has all of it: what was encrypted, decrypted, and the errors"
 
-OUT="$(tail -n 8 server.log 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 23: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  OUT="$(tail -n 8 server.log 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ "${OUT}" != *"encrypted ${H}/plain.txt -> ${H}/encrypted.txt"* ]]; then
-  echo "${0} error: step 23: the output doesn't have >encrypted ${H}/plain.txt -> ${H}/encrypted.txt<"
-  exit 1
-fi
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 23: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
 
-if [[ "${OUT}" != *"decrypted ${H}/encrypted.txt -> ${H}/back.txt"* ]]; then
-  echo "${0} error: step 23: the output doesn't have >decrypted ${H}/encrypted.txt -> ${H}/back.txt<"
-  exit 1
-fi
+  if [[ "${OUT}" != *"encrypted ${H}/plain.txt -> ${H}/encrypted.txt"* ]]; then
+    echo "${0} error: step 23: the output doesn't have >encrypted ${H}/plain.txt -> ${H}/encrypted.txt<"
+    exit 1
+  fi
 
-if [[ "${OUT}" != *"error hello"* ]]; then
-  echo "${0} error: step 23: the output doesn't have >error hello<"
-  exit 1
-fi
+  if [[ "${OUT}" != *"decrypted ${H}/encrypted.txt -> ${H}/back.txt"* ]]; then
+    echo "${0} error: step 23: the output doesn't have >decrypted ${H}/encrypted.txt -> ${H}/back.txt<"
+    exit 1
+  fi
 
-if [[ "${OUT}" != *"error rekey"* ]]; then
-  echo "${0} error: step 23: the output doesn't have >error rekey<"
-  exit 1
+  if [[ "${OUT}" != *"error hello"* ]]; then
+    echo "${0} error: step 23: the output doesn't have >error hello<"
+    exit 1
+  fi
+
+  if [[ "${OUT}" != *"error rekey"* ]]; then
+    echo "${0} error: step 23: the output doesn't have >error rekey<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 24"
 echo "the files made by hand are removed"
 
-rm -rf tmp/hand
-STATUS="${?}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 24: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  rm -rf tmp/hand
+  STATUS="${?}"
 
-if [[ -e "tmp/hand" ]]; then
-  echo "${0} error: step 24: file or directory >tmp/hand< exists, it was not supposed to"
-  exit 1
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 24: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if [[ -e "tmp/hand" ]]; then
+    echo "${0} error: step 24: file or directory >tmp/hand< exists, it was not supposed to"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 25"
 echo "stop.sh: the server is killed, the socket and the pid file are removed. It prints nothing"
 
-SERVER_PID="$(cat tmp/server.pid)"
-/bin/bash stop.sh
-STATUS="${?}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 25: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  SERVER_PID="$(cat tmp/server.pid)"
+  /bin/bash stop.sh
+  STATUS="${?}"
 
-if [[ -e tmp/ssenc.sock || -e tmp/server.pid ]]; then
-  echo "${0} error: step 25: the server was not stopped, directory >tmp< has: >$(ls tmp)<"
-  exit 1
-fi
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 25: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
 
-if kill -0 "${SERVER_PID}" 2> /dev/null; then
-  echo "${0} error: step 25: the process of the server, pid >${SERVER_PID}<, is still running after stop.sh"
-  exit 1
-fi
+  if [[ -e tmp/ssenc.sock || -e tmp/server.pid ]]; then
+    echo "${0} error: step 25: the server was not stopped, directory >tmp< has: >$(ls tmp)<"
+    exit 1
+  fi
 
-if ! ssh-add -l | grep -q -F " ${KEY} "; then
-  echo "${0} error: step 25: the key KEY=>${KEY}< is not loaded in the ssh-agent, it has: >$(ssh-add -l 2>&1)<"
-  exit 1
-fi
+  if kill -0 "${SERVER_PID}" 2> /dev/null; then
+    echo "${0} error: step 25: the process of the server, pid >${SERVER_PID}<, is still running after stop.sh"
+    exit 1
+  fi
 
-if ! ssh-add -l | grep -q -F " ${KEY2} "; then
-  echo "${0} error: step 25: the key KEY2=>${KEY2}< is not loaded in the ssh-agent, it has: >$(ssh-add -l 2>&1)<"
-  exit 1
+  if ! ssh-add -l | grep -q -F " ${KEY} "; then
+    echo "${0} error: step 25: the key KEY=>${KEY}< is not loaded in the ssh-agent, it has: >$(ssh-add -l 2>&1)<"
+    exit 1
+  fi
+
+  if ! ssh-add -l | grep -q -F " ${KEY2} "; then
+    echo "${0} error: step 25: the key KEY2=>${KEY2}< is not loaded in the ssh-agent, it has: >$(ssh-add -l 2>&1)<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 26"
 echo "ls tmp: empty"
 
-OUT="$(ls tmp 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 26: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  OUT="$(ls tmp 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ -n "${OUT}" ]]; then
-  echo "${0} error: step 26: directory >tmp< was supposed to be empty, it has >${OUT}<"
-  exit 1
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 26: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if [[ -n "${OUT}" ]]; then
+    echo "${0} error: step 26: directory >tmp< was supposed to be empty, it has >${OUT}<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 27"
 echo "stop.sh again: nothing to stop, still exit code 0"
 
-/bin/bash stop.sh
-STATUS="${?}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 27: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  /bin/bash stop.sh
+  STATUS="${?}"
 
-if [[ -e tmp/ssenc.sock || -e tmp/server.pid ]]; then
-  echo "${0} error: step 27: the server was not stopped, directory >tmp< has: >$(ls tmp)<"
-  exit 1
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 27: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if [[ -e tmp/ssenc.sock || -e tmp/server.pid ]]; then
+    echo "${0} error: step 27: the server was not stopped, directory >tmp< has: >$(ls tmp)<"
+    exit 1
+  fi
+
 fi
 
 # ================================================================
@@ -1013,35 +1192,49 @@ fi
 echo "=========================== step 41"
 echo "ls tmp: empty, the server started and stopped with every gits command"
 
-OUT="$(ls tmp 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 41: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  OUT="$(ls tmp 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ -n "${OUT}" ]]; then
-  echo "${0} error: step 41: directory >tmp< was supposed to be empty, it has >${OUT}<"
-  exit 1
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 41: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if [[ -n "${OUT}" ]]; then
+    echo "${0} error: step 41: directory >tmp< was supposed to be empty, it has >${OUT}<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 42"
 echo "the log: one start of the server (listening on) for every gits command above"
 
-OUT="$(grep -c "listening on" server.log 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 42: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  OUT="$(grep -c "listening on" server.log 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ "${OUT}" -lt 5 ]]; then
-  echo "${0} error: step 42: the log >server.log< has only >${OUT}< lines with >listening on<, expected one for every gits command"
-  exit 1
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 42: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if [[ "${OUT}" -lt 5 ]]; then
+    echo "${0} error: step 42: the log >server.log< has only >${OUT}< lines with >listening on<, expected one for every gits command"
+    exit 1
+  fi
+
 fi
 
 # ================================================================
@@ -2130,7 +2323,8 @@ if [[ "${OUT}" != *"key SHA256:nosuchkey is not loaded in ssh-agent"* ]]; then
   exit 1
 fi
 
-if [[ "${OUT}" != *"GITS_START"* ]]; then
+# only with the server: gits_combined has no GITS_START
+if [[ "${COMBINED}" == "0" && "${OUT}" != *"GITS_START"* ]]; then
   echo "${0} error: step 85: the output doesn't have >GITS_START<"
   exit 1
 fi
@@ -2143,18 +2337,25 @@ fi
 echo "=========================== step 86"
 echo "and stop.sh still ran: tmp is empty"
 
-OUT="$(ls tmp 2>&1)"
-STATUS="${?}"
-echo "${OUT}"
+# a step of the server: not for gits_combined, which has none
+if [[ "${COMBINED}" == "1" ]]; then
+  echo "skipped: gits_combined has no server"
+else
 
-if [[ "${STATUS}" != "0" ]]; then
-  echo "${0} error: step 86: the command ended with exit code >${STATUS}<, expected >0<"
-  exit 1
-fi
+  OUT="$(ls tmp 2>&1)"
+  STATUS="${?}"
+  echo "${OUT}"
 
-if [[ -n "${OUT}" ]]; then
-  echo "${0} error: step 86: directory >tmp< was supposed to be empty, it has >${OUT}<"
-  exit 1
+  if [[ "${STATUS}" != "0" ]]; then
+    echo "${0} error: step 86: the command ended with exit code >${STATUS}<, expected >0<"
+    exit 1
+  fi
+
+  if [[ -n "${OUT}" ]]; then
+    echo "${0} error: step 86: directory >tmp< was supposed to be empty, it has >${OUT}<"
+    exit 1
+  fi
+
 fi
 
 echo "=========================== step 87"
@@ -2292,4 +2493,4 @@ if [[ -e tmp/ssenc.sock || -e tmp/server.pid ]]; then
 fi
 
 echo "==========================="
-echo "all 93 steps passed"
+echo "all 93 steps passed (GITS_BINARY=${GITS_BINARY})"

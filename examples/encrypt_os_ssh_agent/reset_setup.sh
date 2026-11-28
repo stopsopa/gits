@@ -116,7 +116,10 @@ KEYS_OUTPUT="$(/bin/bash "${_DIR}/keys.sh")" || fail "keys.sh failed: ${KEYS_OUT
 
 # --- the server: the binary which encrypts copied to bin/, server.js built
 
-/bin/bash "${_DIR}/encrypt.sh" || fail "encrypt.sh failed"
+# (not for gits_combined, GITS_BINARY of env.sh: it encrypts by itself, there is no server)
+if [[ "${GITS_BINARY_IS_DEFAULT}" == "1" ]]; then
+  /bin/bash "${_DIR}/encrypt.sh" || fail "encrypt.sh failed"
+fi
 
 # --- the storage. Not bare, so its files can be looked at: a push updates the files too
 

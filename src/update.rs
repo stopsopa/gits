@@ -28,12 +28,14 @@ const SUMS: &str = "SHA256SUMS.txt";
  * The same names are used by .github/workflows/rust.yml.
  */
 pub fn asset() -> Option<&'static str> {
+    // gits_combined (cargo feature "combined": encryption compiled in) updates to gits_combined
+    let combined = cfg!(feature = "combined");
     if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
-        Some("gits-darwin-arm64")
+        Some(if combined { "gits_combined-darwin-arm64" } else { "gits-darwin-arm64" })
     } else if cfg!(all(target_os = "linux", target_arch = "x86_64")) {
-        Some("gits-linux-x64")
+        Some(if combined { "gits_combined-linux-x64" } else { "gits-linux-x64" })
     } else if cfg!(all(target_os = "linux", target_arch = "aarch64")) {
-        Some("gits-linux-arm64")
+        Some(if combined { "gits_combined-linux-arm64" } else { "gits-linux-arm64" })
     } else {
         None
     }

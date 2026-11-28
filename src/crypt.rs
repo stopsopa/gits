@@ -373,7 +373,8 @@ pub fn run(ctx: &Ctx, args: &[String], yes: bool) -> Result<i32, String> {
     if ctx.socket.is_none() {
         return Err(format!(
             "gits crypt {name} needs the encoder process: env var {ENV_SOCKET} is not defined, \
-             it has to point to its unix socket"
+             it has to point to its unix socket{}",
+            crate::socket::or_key()
         ));
     }
     let mut enc = Lazy::new(ctx.socket.clone());

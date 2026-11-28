@@ -403,3 +403,28 @@ The design and the decisions: `examples/encrypt/ENCRYPT_IN_GITS_PLAN.md`.
 - `examples/base64_md5`: a demo with an encoder process which is not the encrypt project, one
   line `<md5 of the base64>:<base64>`, with its `detect.sh`. No keys, nothing to build
 - test: `tests/test019`
+
+# gits_combined: the encryption compiled in
+
+- a second binary, **`gits_combined`**: the same `src/`, built with the library of
+  https://github.com/stopsopa/encrypt inside (cargo feature `combined`, `src/embedded.rs`,
+  `combined/Cargo.toml`). `:e:` files are encrypted by a function call: no encoder process, no
+  socket, nothing to start and stop. Plan and reasons: `examples/encrypt_os_ssh_agent/RUST_SERVER.md`
+- its variables: `GITS_ENCRYPTION_SSH_PUBLIC_KEY` (fingerprint `SHA256:...` of a key in the
+  ssh-agent, or a `.pub` file), `GITS_ENCRYPTION_REKEY_SSH_KEY` for `gits crypt rekey`. Used
+  only when `GITS_ENCRYPTION_SOCKET` is not defined: a socket always wins. Neither defined: no
+  encryption, like the plain binary without the socket
+- the plain `gits` is unchanged and still has no cryptography in it
+- **`compile_combined.sh`**: clones the latest encrypt to `__linked/encrypt` (ignored by git),
+  builds `bin/<arch>/gits_combined`. `compile.sh` and `compile_combined.sh` print the path of
+  the binary relative to the root of the project
+- release: `gits_combined-darwin-arm64`, `gits_combined-linux-x64`, `gits_combined-linux-arm64`
+  next to the three `gits-*`, all six in `SHA256SUMS.txt`. `gits_combined --update` updates to
+  `gits_combined`
+- demos and tests: `GITS_DEMO_BIN` is now **`GITS_BINARY`**
+- `examples/encrypt_os_ssh_agent`: with a `GITS_BINARY` which is not the default binary,
+  `gits.sh` starts it without `GITS_START`, `GITS_EXIT` and `GITS_ENCRYPTION_SOCKET`, and
+  `reset_setup.sh` doesn't build the server
+- `examples/encrypt_os_ssh_agent/auto.sh`: the whole guide as one flat script, every command
+  with checks after it; runs with either binary (`GITS_BINARY`)
+- test: `tests/test020` (auto.sh with both binaries)

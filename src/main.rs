@@ -2,6 +2,8 @@ mod cli;
 mod commands;
 mod config;
 mod crypt;
+#[cfg(feature = "combined")]
+mod embedded;
 mod events;
 mod menu;
 mod ops;
@@ -543,7 +545,8 @@ fn dispatch(
     let ctx = Ctx {
         cwd,
         source,
-        socket: env_any(socket::ENV_SOCKET),
+        // the socket, or the mark that this binary encrypts by itself (gits_combined)
+        socket: socket::from_env(),
         template: env_any(commands::ENV_TEMPLATE),
     };
 

@@ -69,7 +69,7 @@ DEMO="${WORK}/demo"
 
 # the demo creates everything here, and its wrapper starts the binary under test
 export GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES="${DEMO}"
-export GITS_DEMO_BIN="${BIN}"
+export GITS_BINARY="${BIN}"
 
 # the storage of the demo, seen from the test
 SRC="${DEMO}/gits_source"

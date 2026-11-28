@@ -11,6 +11,13 @@ path = "src/main.rs"
 # SIGINT / SIGTERM handler, so the temporary clone is removed also after Ctrl+C
 libc = "0.2"
 
+[features]
+# Never switched on in this manifest. combined/Cargo.toml (built by compile_combined.sh) builds
+# the same src/ as the binary "gits_combined" with it: the library of
+# https://github.com/stopsopa/encrypt compiled in (src/embedded.rs). Declared here only so the
+# compiler knows the name in #[cfg(feature = "combined")].
+combined = []
+
 [profile.release]
 opt-level = 3
 strip = true

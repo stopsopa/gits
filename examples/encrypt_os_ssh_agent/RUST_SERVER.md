@@ -4,7 +4,47 @@
 a unix socket, a Node.js server, the `ssenc` binary, another unix socket, ssh-agent. This file
 is about the part in the middle: what `server.ts` does, what it needs, and how to remove it.
 
-Nothing here is implemented. It is a description and a plan.
+**Status: option C is implemented**, as the binary `gits_combined`. The rest of this file is
+the description and the plan it was built from; what was decided on the way is in the next
+section.
+
+## What exists now
+
+```sh
+/bin/bash compile_combined.sh         # bin/<arch>/gits_combined
+```
+
+- `compile_combined.sh` clones the latest `git@github.com:stopsopa/encrypt.git` to
+  `__linked/encrypt` (or updates the clone it made before) and builds `combined/Cargo.toml`.
+  Nothing is copied out of the clone: the manifest uses the library where it is
+  (`ssenc = { path = "../__linked/encrypt/rust" }`).
+- `combined/Cargo.toml` builds the same `src/` as the plain gits, with the cargo feature
+  `combined`. The only code which is different is `src/embedded.rs` (the three calls of the
+  library) and a few lines of `src/socket.rs` which choose between the socket and the library.
+- It is a manifest of its own and not an optional dependency of the main `Cargo.toml`, as
+  planned below: cargo wants every dependency to exist, also an optional one, so the plain
+  gits could not be built any more without a clone of encrypt.
+- The variables are the ones of [env.sh](env.sh): `GITS_ENCRYPTION_SSH_PUBLIC_KEY` (a
+  fingerprint `SHA256:...`, or the path of a `.pub` file) and, for `gits crypt rekey`,
+  `GITS_ENCRYPTION_REKEY_SSH_KEY`.
+- The decisions of the end of this file: two binaries (`gits` stays without cryptography);
+  the socket wins when both are defined; one key, not a list; the "reuse the existing
+  encrypted file" rule is repeated in `src/embedded.rs`.
+- Every release has both binaries for every platform (`gits-*`, `gits_combined-*`) in
+  `SHA256SUMS.txt`, and `gits_combined --update` stays `gits_combined`.
+
+To try it in this demo, give its wrapper another binary than the default one. `gits.sh` then
+starts it without `GITS_START`, `GITS_EXIT` and `GITS_ENCRYPTION_SOCKET`: no server at all.
+
+```sh
+GITS_BINARY="$(pwd)/bin/arm64/gits_combined" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff
+
+# the whole guide, every command with checks, with each of the two binaries:
+/bin/bash examples/encrypt_os_ssh_agent/auto.sh
+GITS_BINARY=bin/arm64/gits_combined /bin/bash examples/encrypt_os_ssh_agent/auto.sh
+```
+
+Both have to end with `all N steps passed` (`tests/test020` runs exactly these two).
 
 ## What `server.ts` does
 

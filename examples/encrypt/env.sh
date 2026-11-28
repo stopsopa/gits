@@ -84,4 +84,4 @@ export GITS_DEMO_SSENC="${GITS_DEMO_SSENC:-${_DIR}/bin/ssenc}"
 GITS_DEMO_ENCRYPT="${GITS_DEMO_ENCRYPT:-}"
 
 # The gits binary which gits.sh starts: the one compiled here (/bin/bash compile.sh).
-GITS_DEMO_BIN="${GITS_DEMO_BIN:-$(ls "${_DIR}"/../../bin/*/gits 2> /dev/null | head -n 1)}"
+GITS_BINARY="${GITS_BINARY:-$(ls "${_DIR}"/../../bin/*/gits 2> /dev/null | head -n 1)}"

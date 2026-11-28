@@ -44,6 +44,11 @@ are in the directory with the downloaded file).
 
 Or build it instead: `/bin/bash compile.sh` gives `bin/<arch>/gits`.
 
+Every release has a second binary for each platform, `gits_combined-*`: the same gits with the
+encryption of [encrypt](https://github.com/stopsopa/encrypt) compiled in. It needs no encoder
+process and no socket, see [gits_combined](#gits_combined). Build:
+`/bin/bash compile_combined.sh` gives `bin/<arch>/gits_combined`.
+
 ### Install
 
 In the directory with the downloaded file:
@@ -489,6 +494,8 @@ Nothing is defined: nothing is printed, exit code 0.
 | `GITS_SOURCE` | required | the storage, e.g. `git@github.com:stopsopa/gitstorage.git`. Checked before anything else; only `--help`, `--version`, `events` and `--update` work without it |
 | `GITS_SHELL` | `/bin/bash` | shell which executes `.git/gits.sh` and the lifecycle scripts |
 | `GITS_ENCRYPTION_SOCKET` | | unix socket of the encoder process. Not defined: `:e:` is ignored, files are transported as they are (an error only when a file is already stored encrypted) |
+| `GITS_ENCRYPTION_SSH_PUBLIC_KEY` | | **only the binary `gits_combined`**, and only when `GITS_ENCRYPTION_SOCKET` is not defined: the ssh key it encrypts and decrypts `:e:` files with by itself. The fingerprint (`SHA256:...`, see `ssh-add -l`) of a key loaded in your ssh-agent, or the path of its `.pub` file. See [gits_combined](#gits_combined) |
+| `GITS_ENCRYPTION_REKEY_SSH_KEY` | | **only `gits_combined`**: the key the stored files get by `gits crypt rekey`, the same form |
 | `GITS_ENCRYPTION_DETECT` | built-in | path of a script which says whether a stored file is an encrypted one, in place of the built-in rule (text starting with `#ssenc1 ...` + `#slot ...`, the files of [encrypt](https://github.com/stopsopa/encrypt)). Needed when another format is behind the socket. `<script> <absolute path of the file>`: exit code `0` encrypted (the lines it prints are shown by `gits crypt status` in `[...]`), `1` not, anything else is an error and gits stops. Executed by `GITS_SHELL`. Example: [examples/base64_md5](examples/base64_md5/ENCRYPT_PROCESS.md) |
 | `GITS_TEMPLATE` | built-in | url or file: template for `gits init`. Its line `GITS_TARGETDIR=...` is replaced |
 | `GITS_PULL_TO_SYNC` | | directory (absolute or `~/...`) where the clone of the storage is kept between the runs, for every command. Not defined: a fresh clone in a directory with a random name in the current directory, removed at the end. Defined: the first command clones there, the next ones run `git fetch` and put the clone back to what origin has, on the branch the clone started with (the default branch of the storage); whatever was left there (local commits, untracked files) is thrown away, also at the end of every command. A directory which is not empty and not a clone of `GITS_SOURCE` is refused and not touched. Don't run two gits commands at the same time with it: they would share the directory. Not an event of `pull`, despite the name |
@@ -513,10 +520,35 @@ then the installed file is replaced (by rename). After any failure the installed
 The checksum comes from the same release, so it protects against a broken download, not against
 somebody who controls the release.
 
+## gits_combined
+
+The plain `gits` never encrypts by itself: it asks an encoder process behind
+`GITS_ENCRYPTION_SOCKET`, which somebody has to start. `gits_combined` is the same source built
+with the library of [encrypt](https://github.com/stopsopa/encrypt) inside
+(`combined/Cargo.toml`, `src/embedded.rs`), so there is nothing to start:
+
+```sh
+ssh-add ~/.ssh/gits_encryption                 # the key in your ssh-agent, once per login
+export GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ~/.ssh/gits_encryption.pub | cut -d " " -f 2)"   # ~/.zshrc or ~/.bashrc
+gits_combined push
+```
+
+- Everything else is the same: the same commands, the same config, the same files in the
+  storage. What one binary stored the other opens (with the same key behind the socket).
+- `GITS_ENCRYPTION_SOCKET` defined: the socket is used, like in the plain binary. A socket
+  always wins.
+- Neither of the two variables defined: no encryption, `:e:` is ignored, like the plain binary
+  without the socket.
+- The private key never leaves the ssh-agent (`SSH_AUTH_SOCK`): the library asks it for a
+  signature.
+- `gits_combined --update` updates to `gits_combined` of the release.
+- Why and what it replaces: [examples/encrypt_os_ssh_agent/RUST_SERVER.md](examples/encrypt_os_ssh_agent/RUST_SERVER.md).
+
 ## Development
 
 ```sh
 /bin/bash compile.sh                  # bin/<arch>/gits, version "dev"
+/bin/bash compile_combined.sh         # bin/<arch>/gits_combined: clones the latest encrypt to __linked/encrypt, builds combined/Cargo.toml
 /bin/bash test.sh                     # cargo test + every tests/testNNN/test.sh, exit code 1 when anything fails
 /bin/bash tests/test003/test.sh       # only this one
 /bin/bash tag.sh patch                # next tag, pushed: the workflow builds and publishes the release

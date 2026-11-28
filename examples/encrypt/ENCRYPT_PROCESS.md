@@ -140,7 +140,7 @@ is never contacted: gits only takes the name of the directory in the storage fro
 | `SSH_AUTH_SOCK` | `examples/encrypt/tmp/agent.sock` | socket of the ssh-agent of the demo: the variable every program finds an agent by. Always the one of the demo, like `GITS_SOURCE`: `SSH_AUTH_SOCK` of your terminal (your own agent) is ignored, the demo can't load a key into it or stop it |
 | `GITS_DEMO_SSENC` | `examples/encrypt/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`GITS_DEMO_SSENC=ssenc` when you installed it) |
 | `GITS_DEMO_ENCRYPT` | `__linked/STOPSOPA__encrypt/STOPSOPA__encrypt`, then `submodules/encrypt` | only `encrypt.sh`: the checkout the binary is copied from |
-| `GITS_DEMO_BIN` | `bin/<arch>/gits` | the gits binary `gits.sh` starts |
+| `GITS_BINARY` | `bin/<arch>/gits` | the gits binary `gits.sh` starts |
 | `GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES` | `examples/encrypt` | where everything generated goes: `gits_source/`, `repoa/`, `repob/`, `tmp/`, `server.log` |
 
 A variable defined in the terminal wins over the default (besides `GITS_SOURCE` and `SSH_AUTH_SOCK`): `GITS_DEMO_LOG="" /bin/bash examples/encrypt/gits.sh diff`.
@@ -558,7 +558,7 @@ The substance of the wrapper, [gits.sh](gits.sh):
 source "${_DIR}/env.sh"                    # GITS_SOURCE, GITS_ENCRYPTION_SOCKET and the rest
 export GITS_START="${_DIR}/start.sh"
 export GITS_EXIT="${_DIR}/stop.sh"
-"${GITS_DEMO_BIN}" "${@}"
+"${GITS_BINARY}" "${@}"
 ```
 
 - **`GITS_SOURCE`**: the storage, here `gits_source/`.

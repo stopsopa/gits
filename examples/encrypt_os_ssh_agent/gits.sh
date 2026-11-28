@@ -24,6 +24,11 @@
 #   the socket defined as an empty text: gits without the socket and without the two scripts,
 #   ':e:' is ignored
 #
+# GITS_BINARY="$(pwd)/bin/arm64/gits_combined" /bin/bash examples/encrypt_os_ssh_agent/gits.sh push --yes
+#   another binary than the default one: gits_combined (/bin/bash compile_combined.sh), which
+#   encrypts by itself. It is started without GITS_ENCRYPTION_SOCKET, GITS_START and GITS_EXIT:
+#   no server at all. The key is still GITS_ENCRYPTION_SSH_PUBLIC_KEY of env.sh
+#
 # All variables: env.sh
 #
 
@@ -43,18 +48,24 @@ esac
 
 source "${_DIR}/env.sh"
 
-if [[ ! -f "${GITS_DEMO_BIN}" ]]; then
-  echo "${0} error: gits binary not found GITS_DEMO_BIN=>${GITS_DEMO_BIN}<, compile it: /bin/bash compile.sh"
+if [[ ! -f "${GITS_BINARY}" ]]; then
+  echo "${0} error: gits binary not found GITS_BINARY=>${GITS_BINARY}<, compile it: /bin/bash compile.sh"
   exit 1
 fi
 
 if [[ -z "${GITS_ENCRYPTION_SOCKET}" ]]; then
-  # "GITS_ENCRYPTION_SOCKET= gits.sh ...": gits as if there was no encoder process at all,
+  # "GITS_ENCRYPTION_SOCKET= gits.sh ...": gits as if there was no encryption at all,
   # it ignores ':e:', nothing is started. (the old name of the variable would be read in its place)
   unset GITS_ENCRYPTION_SOCKET GITSTORAGETENCRYPTIONSOCKET
-else
+  # for gits_combined "no encryption" is: no key
+  unset GITS_ENCRYPTION_SSH_PUBLIC_KEY
+elif [[ "${GITS_BINARY_IS_DEFAULT}" == "1" ]]; then
   export GITS_START="${_DIR}/start.sh"
   export GITS_EXIT="${_DIR}/stop.sh"
+else
+  # GITS_BINARY is not the default binary: gits_combined (see env.sh). It encrypts by itself
+  # with GITS_ENCRYPTION_SSH_PUBLIC_KEY: no socket, no server to start and to stop
+  unset GITS_ENCRYPTION_SOCKET GITSTORAGETENCRYPTIONSOCKET GITS_START GITS_EXIT
 fi
 
-"${GITS_DEMO_BIN}" "${@}"
+"${GITS_BINARY}" "${@}"

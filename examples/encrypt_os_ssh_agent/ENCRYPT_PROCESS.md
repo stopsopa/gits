@@ -168,7 +168,7 @@ is never contacted: gits only takes the name of the directory in the storage fro
 | `GITS_DEMO_LOG` | `examples/encrypt_os_ssh_agent/server.log` | log of the server. Empty (`GITS_DEMO_LOG=""`): no log |
 | `GITS_DEMO_SSENC` | `examples/encrypt_os_ssh_agent/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`GITS_DEMO_SSENC=ssenc` when you installed it) |
 | `GITS_LINKED_ENCRYPT_DIR` | `__linked/STOPSOPA__encrypt/STOPSOPA__encrypt`, then `submodules/encrypt` | only `encrypt.sh`: the checkout the binary is copied from |
-| `GITS_DEMO_BIN` | `bin/<arch>/gits` | the gits binary `gits.sh` starts |
+| `GITS_BINARY` | `bin/<arch>/gits` | the gits binary `gits.sh` starts. Any other binary than the default one is taken for `gits_combined` (`/bin/bash compile_combined.sh`, the gits with the encryption compiled in, see [RUST_SERVER.md](RUST_SERVER.md)): `gits.sh` starts it without `GITS_START`, `GITS_EXIT` and `GITS_ENCRYPTION_SOCKET`, so without the server, and `reset_setup.sh` doesn't build the server. Example: `GITS_BINARY="$(pwd)/bin/arm64/gits_combined" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff` |
 | `GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES` | `examples/encrypt_os_ssh_agent` | where everything generated goes: `gits_source/`, `repoa/`, `repob/`, `keys/`, `tmp/`, `server.log` |
 
 A variable defined in the terminal wins over the default (besides `GITS_SOURCE` and `GITS_PULL_TO_SYNC`): `GITS_DEMO_LOG="" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff`.
@@ -707,7 +707,7 @@ The substance of the wrapper, [gits.sh](gits.sh):
 source "${_DIR}/env.sh"                    # GITS_SOURCE, GITS_ENCRYPTION_SOCKET and the rest
 export GITS_START="${_DIR}/start.sh"
 export GITS_EXIT="${_DIR}/stop.sh"
-"${GITS_DEMO_BIN}" "${@}"
+"${GITS_BINARY}" "${@}"
 ```
 
 - **`GITS_SOURCE`**: the storage, here `gits_source/`.

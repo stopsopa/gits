@@ -91,5 +91,15 @@ export GITS_DEMO_SSENC="${GITS_DEMO_SSENC:-${_DIR}/bin/ssenc}"
 # Not defined: __linked/STOPSOPA__encrypt/STOPSOPA__encrypt, then submodules/encrypt.
 GITS_LINKED_ENCRYPT_DIR="${GITS_LINKED_ENCRYPT_DIR:-}"
 
-# The gits binary which gits.sh starts: the one compiled here (/bin/bash compile.sh).
-GITS_DEMO_BIN="${GITS_DEMO_BIN:-$(ls "${_DIR}"/../../bin/*/gits 2> /dev/null | head -n 1)}"
+# The gits binary which gits.sh starts. Default: the one compiled here (/bin/bash compile.sh).
+GITS_BINARY_DEFAULT="$(ls "${_DIR}"/../../bin/*/gits 2> /dev/null | head -n 1)"
+GITS_BINARY="${GITS_BINARY:-${GITS_BINARY_DEFAULT}}"
+
+# Another binary than the default one: it is taken for "gits_combined" (/bin/bash
+# compile_combined.sh: bin/<arch>/gits_combined), the gits which has the encryption compiled
+# in. It needs nothing of the server: gits.sh starts it without GITS_START, GITS_EXIT and
+# GITS_ENCRYPTION_SOCKET, and reset_setup.sh doesn't build the server. Only
+# GITS_ENCRYPTION_SSH_PUBLIC_KEY (and GITS_ENCRYPTION_REKEY_SSH_KEY) of this file are used:
+#   GITS_BINARY="$(pwd)/bin/arm64/gits_combined" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff
+# 1: the default binary, with the server. 0: another binary, without it
+GITS_BINARY_IS_DEFAULT="$([[ "${GITS_BINARY}" -ef "${GITS_BINARY_DEFAULT}" ]] && echo 1 || echo 0)"

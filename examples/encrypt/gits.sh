@@ -38,8 +38,8 @@ esac
 
 source "${_DIR}/env.sh"
 
-if [[ ! -f "${GITS_DEMO_BIN}" ]]; then
-  echo "${0} error: gits binary not found GITS_DEMO_BIN=>${GITS_DEMO_BIN}<, compile it: /bin/bash compile.sh"
+if [[ ! -f "${GITS_BINARY}" ]]; then
+  echo "${0} error: gits binary not found GITS_BINARY=>${GITS_BINARY}<, compile it: /bin/bash compile.sh"
   exit 1
 fi
 
@@ -55,4 +55,4 @@ else
   export GITS_EXIT="${_DIR}/stop.sh"
 fi
 
-"${GITS_DEMO_BIN}" "${@}"
+"${GITS_BINARY}" "${@}"

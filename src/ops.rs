@@ -602,7 +602,8 @@ pub(crate) fn without_socket(
         None => (
             format!("env var {name} is not defined"),
             format!(
-                "env var {name} is not defined, it has to point to the unix socket of the encoder process"
+                "env var {name} is not defined, it has to point to the unix socket of the encoder process{}",
+                crate::socket::or_key()
             ),
         ),
         Some(path) => match crate::socket::Encoder::connect(path) {

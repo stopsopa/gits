@@ -74,6 +74,8 @@ gits --update ${TAG}     # to this one
 
 ### Installation & Checksum Verification
 
+Two kinds of binary for every platform: \`gits-*\` is the plain one (it encrypts through an encoder process behind a socket, when you have one), \`gits_combined-*\` has the encryption of [stopsopa/encrypt](https://github.com/stopsopa/encrypt) compiled in (define \`GITS_ENCRYPTION_SSH_PUBLIC_KEY\`, nothing else to run). \`gits --update\` keeps the kind you have.
+
 Pick the block of your platform. It creates a new temporary directory, downloads the binary there as \`gits\` and verifies its checksum. Stay in that directory (the same terminal) for the next step.
 Then go back to [README.md → 1. Install → Install](https://github.com/${REPOSITORY}#install) to move it to its place and set up the shell.
 
@@ -89,6 +91,9 @@ function block {
     gits-darwin-arm64) PLATFORM="macOS, Apple Silicon" ;;
     gits-linux-x64) PLATFORM="Linux, x64" ;;
     gits-linux-arm64) PLATFORM="Linux, arm64" ;;
+    gits_combined-darwin-arm64) PLATFORM="macOS, Apple Silicon, with the encryption compiled in (gits_combined)" ;;
+    gits_combined-linux-x64) PLATFORM="Linux, x64, with the encryption compiled in (gits_combined)" ;;
+    gits_combined-linux-arm64) PLATFORM="Linux, arm64, with the encryption compiled in (gits_combined)" ;;
   esac
 
   cat <<EEE
@@ -137,6 +142,9 @@ else
   block "gits-darwin-arm64" ""
   block "gits-linux-x64" ""
   block "gits-linux-arm64" ""
+  block "gits_combined-darwin-arm64" ""
+  block "gits_combined-linux-x64" ""
+  block "gits_combined-linux-arm64" ""
 fi
 
 cat <<EEE

@@ -231,9 +231,10 @@ fn restore(ctx: &Ctx, stored: &Path, config: &Path) -> Result<(), String> {
         let head = fs::read(stored).unwrap_or_default();
         if head.starts_with(b"#ssenc") {
             return Err(format!(
-                "the config in the storage >{}< is encrypted, define env var {} to restore it",
+                "the config in the storage >{}< is encrypted, define env var {} to restore it{}",
                 stored.display(),
-                crate::socket::ENV_SOCKET
+                crate::socket::ENV_SOCKET,
+                crate::socket::or_key()
             ));
         }
         return copy(stored);

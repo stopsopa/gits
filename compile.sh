@@ -5,9 +5,10 @@
 # Result:
 #   bin/<arch>/gits
 #
-# stdout: only the absolute path of the binary, so it can be consumed by other scripts:
-#           GITS="$(/bin/bash compile.sh)"
-# stderr: everything else (progress, errors)
+# The last line it prints is the path of the binary, relative to the root of this project
+# (the directory of this file): bin/<arch>/gits
+#
+# For the binary with the encryption compiled in see compile_combined.sh
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
 
@@ -53,4 +54,5 @@ cp "${SRC_BIN}" "${GITS_BIN_PATH}"
 
 echo "${GREEN}Done. Binary:${RESET}" >&2
 
-echo "${GITS_BIN_PATH}"
+# relative to the root of the project
+echo "${GITS_BIN_PATH#"${DIR}/"}"

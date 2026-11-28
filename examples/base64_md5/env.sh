@@ -46,4 +46,4 @@ export GITS_ENCRYPTION_DETECT="${GITS_ENCRYPTION_DETECT-${_DIR}/detect.sh}"
 GITS_DEMO_LOG="${GITS_DEMO_LOG-${GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES}/server.log}"
 
 # The gits binary which gits.sh starts: the one compiled here (/bin/bash compile.sh).
-GITS_DEMO_BIN="${GITS_DEMO_BIN:-$(ls "${_DIR}"/../../bin/*/gits 2> /dev/null | head -n 1)}"
+GITS_BINARY="${GITS_BINARY:-$(ls "${_DIR}"/../../bin/*/gits 2> /dev/null | head -n 1)}"

@@ -87,6 +87,7 @@ cat <<EEE
   gits (this repository) is a Rust program: src/, tests/, see README.md
 
   xx compile               build bin/<arch>/gits
+  xx "compile combined"    build bin/<arch>/gits_combined (gits with the encryption compiled in)
   xx test                  compile + unit tests + tests/test*/test.sh
   xx publish               new tag (patch / minor / major) pushed: github actions build and publish the release
                            (before it: section "## <new tag>" in changelog.md)
@@ -214,6 +215,15 @@ set -e
       description: `build the gits binary for this machine: bin/<arch>/gits`,
       confirm: false,
     },
+    [`compile combined`]: {
+      command: `
+set -e
+
+/bin/bash compile_combined.sh
+`,
+      description: `build gits with the encryption of stopsopa/encrypt compiled in: clones the latest encrypt to __linked/encrypt, gives bin/<arch>/gits_combined`,
+      confirm: false,
+    },
     [`test`]: {
       command: `
 set -e
@@ -221,6 +231,8 @@ set -e
 LOG="var/log_\$(date +%Y-%m-%d_%H-%M-%S).log"
 
 /bin/bash compile.sh
+
+/bin/bash compile_combined.sh
 
 /bin/bash test.sh 2>&1 | tee "\${LOG}"
 

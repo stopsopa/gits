@@ -18,8 +18,8 @@ on:
 permissions:
   contents: read
 
-# Every job is stopped after a few minutes (timeout-minutes of each job: 5 for the tests, 3 for
-# the others): a run can never burn more than that per job, whatever hangs. A newer push to the same branch cancels the run
+# Every job is stopped after a few minutes (timeout-minutes of each job: 8 for the tests, 5 for
+# the builds, 3 for the release): a run can never burn more than that per job, whatever hangs. A newer push to the same branch cancels the run
 # of the older one. Tags are never cancelled: each one is a release.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -30,7 +30,7 @@ jobs:
     name: Test on Linux x64
     runs-on: ubuntu-latest
     # a test which hangs must not burn minutes: the whole job is stopped
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -80,10 +80,18 @@ jobs:
         with:
           workspaces: |
             .
+            combined
             submodules/encrypt/rust
 
       - name: Compile binary
         run: /bin/bash compile.sh
+
+      # bin/x64/gits_combined: the gits with the encryption compiled in, tests/test020 runs the
+      # whole guide of examples/encrypt_os_ssh_agent with it too. The script clones the latest
+      # https://github.com/stopsopa/encrypt to __linked/encrypt (its url is ssh, turned into
+      # https by the git config of the step "Checkout submodule" above)
+      - name: Compile gits_combined
+        run: /bin/bash compile_combined.sh
 
       # submodules/encrypt/rust/target/release/ssenc: tests/test007 and tests/test011 open with it the files gits stored.
       # (the test would compile it by itself, here it is a step of its own to see its output)
@@ -106,22 +114,27 @@ jobs:
     name: Build ${{ matrix.target }}
     needs: test
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 3
+    timeout-minutes: 5
     strategy:
       matrix:
-        # artifact_name: the same names src/update.rs looks for (fn asset)
+        # artifact_name, combined_name: the same names src/update.rs looks for (fn asset).
+        # Two binaries for every target: gits (the plain one) and gits_combined (the encryption
+        # of https://github.com/stopsopa/encrypt compiled in, compile_combined.sh)
         include:
           - target: aarch64-apple-darwin
             os: macos-latest
             artifact_name: gits-darwin-arm64
+            combined_name: gits_combined-darwin-arm64
             use_cross: false
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
             artifact_name: gits-linux-x64
+            combined_name: gits_combined-linux-x64
             use_cross: false
           - target: aarch64-unknown-linux-gnu
             os: ubuntu-latest
             artifact_name: gits-linux-arm64
+            combined_name: gits_combined-linux-arm64
             use_cross: true
     steps:
       - name: Checkout repository
@@ -137,6 +150,9 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           key: ${{ matrix.target }}
+          workspaces: |
+            .
+            combined
 
       # a prebuilt binary: "cargo install cross" compiles it for minutes
       - name: Install cross (if required)
@@ -161,11 +177,32 @@ jobs:
           mkdir -p dist
           cp target/${{ matrix.target }}/release/gits dist/${{ matrix.artifact_name }}
 
+      # The second binary of the target. compile_combined.sh clones the latest
+      # https://github.com/stopsopa/encrypt to __linked/encrypt (ssh url turned into https: there
+      # is no ssh key here and the repository is public) and builds combined/Cargo.toml.
+      # linux arm64: not with cross (its container doesn't see ../src and ../__linked of
+      # combined/), but with cargo and the linker of the arm64 gcc: every crate is pure Rust,
+      # only the linking needs the other architecture
+      - name: Build gits_combined
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            export GITS_VERSION="${{ github.ref_name }}"
+          fi
+          if [ "${{ matrix.use_cross }}" = "true" ]; then
+            sudo apt-get update && sudo apt-get install -y gcc-aarch64-linux-gnu
+            export CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
+          fi
+          GITS_COMBINED_TARGET="${{ matrix.target }}" /bin/bash compile_combined.sh
+          cp bin/${{ matrix.target }}/gits_combined dist/${{ matrix.combined_name }}
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
-          path: dist/${{ matrix.artifact_name }}
+          path: |
+            dist/${{ matrix.artifact_name }}
+            dist/${{ matrix.combined_name }}
 
   release:
     name: Publish Release
@@ -185,13 +222,13 @@ jobs:
         with:
           path: release-artifacts
 
-      # bare binaries + SHA256SUMS.txt: the shape "gits --update" expects from every release
+      # bare binaries (gits-* and gits_combined-* of every target) + SHA256SUMS.txt: the shape "gits --update" expects from every release
       - name: Prepare release files and checksums
         run: |
           mkdir -p release-dist
           find release-artifacts -type f -exec cp {} release-dist/ \;
           cd release-dist
-          shasum -a 256 gits-* > SHA256SUMS.txt
+          shasum -a 256 gits-* gits_combined-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
           cd ..
           /bin/bash bash/release_notes.sh "${{ github.ref_name }}" "${{ github.repository }}" release-dist > release_notes.md

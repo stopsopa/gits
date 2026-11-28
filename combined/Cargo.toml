@@ -1,0 +1,31 @@
+# The binary "gits_combined": the same source as gits (../src), with the library of
+# https://github.com/stopsopa/encrypt (crate "ssenc") compiled in, so encryption needs no
+# encoder process and no socket. See examples/encrypt_os_ssh_agent/RUST_SERVER.md
+#
+# Not built by hand: /bin/bash compile_combined.sh clones the encrypt repository to
+# __linked/encrypt first (the path below) and then builds this manifest.
+#
+# A manifest of its own, and not an optional dependency of ../Cargo.toml: cargo wants every
+# dependency to exist, also an optional one, so the plain gits could not be built any more
+# without a clone of encrypt.
+[package]
+name = "gits_combined"
+version = "0.1.0"
+edition = "2021"
+build = "../build.rs"
+
+[[bin]]
+name = "gits_combined"
+path = "../src/main.rs"
+
+[features]
+default = ["combined"]
+combined = []
+
+[dependencies]
+libc = "0.2"
+ssenc = { path = "../__linked/encrypt/rust" }
+
+[profile.release]
+opt-level = 3
+strip = true

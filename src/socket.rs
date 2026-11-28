@@ -24,6 +24,41 @@ use std::time::Duration;
  */
 pub const ENV_SOCKET: &str = "GITS_ENCRYPTION_SOCKET";
 
+/**
+ * Only the binary "gits_combined" (cargo feature "combined", embedded.rs) knows a second way:
+ * it encrypts by itself. This value stands in the place of the path of the socket
+ * (Ctx.socket) when there is no socket but that binary has a key: every place which asks
+ * "is there encryption" and "give me the encoder" works without knowing which of the two it is.
+ */
+#[cfg(feature = "combined")]
+pub const EMBEDDED: &str = "(built into this binary)";
+
+// What is in Ctx.socket: the socket when it is defined (it always wins), else EMBEDDED when
+// this binary can encrypt by itself and has a key, else nothing: no encryption
+pub fn from_env() -> Option<String> {
+    if let Some(path) = crate::util::env_any(ENV_SOCKET) {
+        return Some(path);
+    }
+    #[cfg(feature = "combined")]
+    if crate::embedded::Embedded::available() {
+        return Some(EMBEDDED.to_string());
+    }
+    None
+}
+
+// For the messages "env var GITS_ENCRYPTION_SOCKET is not defined": what else would switch
+// the encryption on in this binary
+pub fn or_key() -> &'static str {
+    #[cfg(feature = "combined")]
+    {
+        " (and GITS_ENCRYPTION_SSH_PUBLIC_KEY neither: this binary encrypts by itself when it names a key of the ssh-agent)"
+    }
+    #[cfg(not(feature = "combined"))]
+    {
+        ""
+    }
+}
+
 #[derive(Debug)]
 pub struct EncError {
     // USAGE | AUTH | MALFORMED | ENV from the server, IO when the connection itself failed
@@ -64,7 +99,15 @@ impl std::fmt::Display for EncError {
 }
 
 pub struct Encoder {
-    reader: BufReader<UnixStream>,
+    backend: Backend,
+}
+
+enum Backend {
+    // the encoder process behind the unix socket
+    Socket(BufReader<UnixStream>),
+    // the library compiled into this binary
+    #[cfg(feature = "combined")]
+    Embedded(crate::embedded::Embedded),
 }
 
 // connection is opened when the first encrypted element is met and kept for all the others
@@ -86,7 +129,8 @@ impl Lazy {
             let path = self.path.as_deref().ok_or_else(|| {
                 format!(
                     "the config has encrypted elements (SOURCE:e:TARGET) but env var {ENV_SOCKET} is not defined, \
-                     it has to point to the unix socket of the encoder process"
+                     it has to point to the unix socket of the encoder process{}",
+                    or_key()
                 )
             })?;
             self.encoder = Some(Encoder::connect(path)?);
@@ -97,6 +141,12 @@ impl Lazy {
 
 impl Encoder {
     pub fn connect(path: &str) -> Result<Self, String> {
+        #[cfg(feature = "combined")]
+        if path == EMBEDDED {
+            return Ok(Encoder {
+                backend: Backend::Embedded(crate::embedded::Embedded::new()?),
+            });
+        }
         let stream = UnixStream::connect(path).map_err(|e| {
             format!("can't connect to the encoder process on socket {ENV_SOCKET}=>{path}<: {e} (is it running?)")
         })?;
@@ -104,44 +154,66 @@ impl Encoder {
         let _ = stream.set_read_timeout(Some(Duration::from_secs(120)));
         let _ = stream.set_write_timeout(Some(Duration::from_secs(30)));
         Ok(Encoder {
-            reader: BufReader::new(stream),
+            backend: Backend::Socket(BufReader::new(stream)),
         })
     }
 
     pub fn encode(&mut self, plain: &Path, encrypted: &Path) -> Result<(), EncError> {
-        self.request("encode", plain, encrypted)
+        match &mut self.backend {
+            Backend::Socket(reader) => request(reader, "encode", plain, encrypted),
+            #[cfg(feature = "combined")]
+            Backend::Embedded(e) => e.encode(plain, encrypted),
+        }
     }
 
     pub fn decode(&mut self, encrypted: &Path, plain: &Path) -> Result<(), EncError> {
-        self.request("decode", encrypted, plain)
+        match &mut self.backend {
+            Backend::Socket(reader) => request(reader, "decode", encrypted, plain),
+            #[cfg(feature = "combined")]
+            Backend::Embedded(e) => e.decode(encrypted, plain),
+        }
     }
 
     // the keys of an encrypted file replaced by the new keys of the server.
     // rewrap: only the key lines at the top change, the rest stays byte for byte
     pub fn rekey(&mut self, encrypted: &Path, output: &Path, rewrap: bool) -> Result<(), EncError> {
-        self.request(if rewrap { "rewrap" } else { "rekey" }, encrypted, output)
-    }
-
-    fn request(&mut self, command: &str, input: &Path, output: &Path) -> Result<(), EncError> {
-        let line = format_request(command, input, output).map_err(EncError::io)?;
-        let stream = self.reader.get_mut();
-        stream
-            .write_all(line.as_bytes())
-            .and_then(|_| stream.flush())
-            .map_err(|e| EncError::io(format!("can't send request to the encoder process: {e}")))?;
-
-        let mut reply = String::new();
-        let read = self
-            .reader
-            .read_line(&mut reply)
-            .map_err(|e| EncError::io(format!("no reply from the encoder process: {e}")))?;
-        if read == 0 {
-            return Err(EncError::io(
-                "the encoder process closed the connection without a reply".to_string(),
-            ));
+        match &mut self.backend {
+            Backend::Socket(reader) => request(
+                reader,
+                if rewrap { "rewrap" } else { "rekey" },
+                encrypted,
+                output,
+            ),
+            #[cfg(feature = "combined")]
+            Backend::Embedded(e) => e.rekey(encrypted, output, rewrap),
         }
-        parse_reply(reply.trim_end_matches(['\r', '\n']))
     }
+}
+
+// one request line to the encoder process, one reply line back
+fn request(
+    reader: &mut BufReader<UnixStream>,
+    command: &str,
+    input: &Path,
+    output: &Path,
+) -> Result<(), EncError> {
+    let line = format_request(command, input, output).map_err(EncError::io)?;
+    let stream = reader.get_mut();
+    stream
+        .write_all(line.as_bytes())
+        .and_then(|_| stream.flush())
+        .map_err(|e| EncError::io(format!("can't send request to the encoder process: {e}")))?;
+
+    let mut reply = String::new();
+    let read = reader
+        .read_line(&mut reply)
+        .map_err(|e| EncError::io(format!("no reply from the encoder process: {e}")))?;
+    if read == 0 {
+        return Err(EncError::io(
+            "the encoder process closed the connection without a reply".to_string(),
+        ));
+    }
+    parse_reply(reply.trim_end_matches(['\r', '\n']))
 }
 
 pub fn format_request(command: &str, input: &Path, output: &Path) -> Result<String, String> {
