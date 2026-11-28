@@ -23,36 +23,37 @@ cd "${_DIR}"
 
 ssh-add keys/key keys/key2
 
-ssh-add -l  
+ssh-add -l
 # check if key is there
 
-/bin/bash "${_DIR}/keys.sh"
+/bin/bash keys.sh
 
-ssh-keygen -lf examples/encrypt_os_ssh_agent/keys/key.pub" 
+ssh-keygen -lf keys/key.pub
 
-(cd examples/encrypt_os_ssh_agent/repoa && /bin/bash ../gits.sh diff)
+(cd repoa && /bin/bash ../gits.sh diff)
 
-/bin/bash examples/encrypt_os_ssh_agent/keys.sh
+/bin/bash keys.sh
 
-/bin/bash examples/encrypt_os_ssh_agent/start.sh; echo "exit code $?" 
+/bin/bash start.sh; echo "exit code $?"
 
-ls examples/encrypt_os_ssh_agent/tmp 
+ls tmp
 
-cat examples/encrypt_os_ssh_agent/server.log 
+cat server.log
 
-function ask { (echo "${1}"; sleep 0.3) | nc -U examples/encrypt_os_ssh_agent/tmp/ssenc.sock; }
+function ask { (echo "${1}"; sleep 0.3) | nc -U tmp/ssenc.sock; }
 
-mkdir -p examples/encrypt_os_ssh_agent/tmp/hand
+mkdir -p tmp/hand
 
-H="${PWD}/examples/encrypt_os_ssh_agent/tmp/hand"
+# absolute: the server resolves paths against the directory it was started in
+H="${_DIR}/tmp/hand"
 
 printf "API_KEY=by-hand\nDB_PASSWORD=secret\n" > "${H}/plain.txt"
 
-ask "encode \"${H}/plain.txt\" \"${H}/encrypted.txt\""  
+ask "encode \"${H}/plain.txt\" \"${H}/encrypted.txt\""
 
-cat "${H}/encrypted.txt"  
+cat "${H}/encrypted.txt"
 
-ask "decode \"${H}/encrypted.txt\" \"${H}/back.txt\""  
+ask "decode \"${H}/encrypted.txt\" \"${H}/back.txt\""
 
 diff "${H}/plain.txt" "${H}/back.txt" && echo identical
 
@@ -62,59 +63,44 @@ head -c 100 /dev/urandom > "${H}/plain.bin"
 
 ask "encode \"${H}/plain.bin\" \"${H}/encrypted.bin\""
 
-head -1 "${H}/encrypted.bin"  
+head -1 "${H}/encrypted.bin"
 
-ask "decode \"${H}/plain.txt\" \"${H}/x.txt\""   
+ask "decode \"${H}/plain.txt\" \"${H}/x.txt\""
 
-ask "hello"     
+ask "hello"
 
 ask "rekey \"${H}/encrypted.txt\" \"${H}/rekeyed.txt\""
 
-tail -8 examples/encrypt_os_ssh_agent/server.log  
+tail -8 server.log
 
-rm -rf examples/encrypt_os_ssh_agent/tmp/hand
+rm -rf tmp/hand
 
-/bin/bash examples/encrypt_os_ssh_agent/stop.sh  
+/bin/bash stop.sh
 
-ls examples/encrypt_os_ssh_agent/tmp  
+ls tmp
 
-/bin/bash examples/encrypt_os_ssh_agent/stop.sh 
+/bin/bash stop.sh
 
-    cd examples/encrypt_os_ssh_agent
-
-/bin/bash gits.sh state  
+/bin/bash gits.sh state
 
 (cd repoa && /bin/bash ../gits.sh push --yes)
 
-(cd ../repob && /bin/bash ../gits.sh push --yes)
+(cd repob && /bin/bash ../gits.sh push --yes)
 
-/bin/bash gits.sh state 
+/bin/bash gits.sh state
 
-cat "gits_source/git@github.com:demo__repoa.git/.env"  
+cat "gits_source/git@github.com:demo__repoa.git/.env"
 
-cat "gits_source/git@github.com:demo__repoa.git/config/local.json" 
+cat "gits_source/git@github.com:demo__repoa.git/config/local.json"
 
-cat repoa/.env  
+cat repoa/.env
 
 (cd repoa && /bin/bash ../gits.sh isinsync; echo "exit code $?")
 
-echo "API_KEY=changed" > .env
+echo "API_KEY=changed" > repoa/.env
 
-/bin/bash ../gits.sh diff  
+(cd repoa && /bin/bash ../gits.sh diff)
 
-/bin/bash ../gits.sh pull --yes
+(cd repoa && /bin/bash ../gits.sh pull --yes)
 
-cat .env
-
-cd ..
-
-
-
-
-
-
-
-
-
-
-
+cat repoa/.env
