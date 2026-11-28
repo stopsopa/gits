@@ -2,7 +2,7 @@
 # Starts what gits needs to encrypt and decrypt (demo examples/encrypt/ENCRYPT_PROCESS.md), and ends
 # only when it works:
 #
-#   1. an ssh-agent of its own, with the key ${GITS_ENCRYPTION_SSH_KEY} loaded (your agent is not touched)
+#   1. an ssh-agent of its own, with the key ${GITS_ENCRYPTION_SSH_PUBLIC_KEY} loaded (your agent is not touched)
 #   2. the server examples/encrypt/server.js on the socket ${GITS_ENCRYPTION_SOCKET}
 #   3. a test through that socket: a file is encrypted, decrypted and compared
 #
@@ -36,8 +36,8 @@ source "${_DIR}/env.sh"
 # whatever a previous run left: start from nothing
 /bin/bash "${_DIR}/stop.sh"
 
-if [[ ! -f "${GITS_ENCRYPTION_SSH_KEY}" ]]; then
-  echo "${0} error: no key GITS_ENCRYPTION_SSH_PUBLIC_KEY>${GITS_ENCRYPTION_SSH_KEY}<, create it: /bin/bash ${_DIR}/keys.sh"
+if [[ ! -f "${GITS_ENCRYPTION_SSH_PUBLIC_KEY}" ]]; then
+  echo "${0} error: no key GITS_ENCRYPTION_SSH_PUBLIC_KEY=>${GITS_ENCRYPTION_SSH_PUBLIC_KEY}<, create it: /bin/bash ${_DIR}/keys.sh"
   exit 1
 fi
 
@@ -57,8 +57,8 @@ fi
 
 echo "${SSH_AGENT_PID}" > "${GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES}/tmp/agent.pid"
 
-ssh-add -q "${GITS_ENCRYPTION_SSH_KEY}" || {
-  echo "${0} error: ssh-add failed for GITS_ENCRYPTION_SSH_PUBLIC_KEY>${GITS_ENCRYPTION_SSH_KEY}<"
+ssh-add -q "${GITS_ENCRYPTION_SSH_PUBLIC_KEY}" || {
+  echo "${0} error: ssh-add failed for GITS_ENCRYPTION_SSH_PUBLIC_KEY=>${GITS_ENCRYPTION_SSH_PUBLIC_KEY}<"
   exit 1
 }
 

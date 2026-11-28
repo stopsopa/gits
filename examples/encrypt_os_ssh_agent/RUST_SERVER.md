@@ -18,7 +18,7 @@ For every request the server:
 1. reads one line from the socket and splits it into command, input path, output path;
 2. picks the arguments for `ssenc` (`encode` -> `encrypt --mode auto`, `decode` -> `decrypt`,
    `rekey` / `rewrap` -> `rekey` with or without `--rewrap-only`);
-3. adds the key: `GITS_ENCRYPTION_SSH_KEY` (and `GITS_ENCRYPTION_REKEY_SSH_KEY` for rekey).
+3. adds the key: `GITS_ENCRYPTION_SSH_PUBLIC_KEY` (and `GITS_ENCRYPTION_REKEY_SSH_KEY` for rekey).
    **This is the only place which knows the key.** gits doesn't, and `ssenc` gets it as an argument;
 4. starts `ssenc` and waits for it;
 5. turns its exit code into the reply: 0 -> `ok ...`, 1 -> `error USAGE`, 2 -> `error AUTH`,
@@ -39,7 +39,7 @@ the work, the rest is the test client and comments.
 | `start.sh`, `stop.sh`, a pid file      | somebody has to start the server before gits and stop it    | `GITS_START` / `GITS_EXIT`         |
 | a place for the socket                 | a path shorter than about 104 characters                    | `tmp/` of the demo                 |
 | `SSH_AUTH_SOCK` passed down            | terminal -> gits -> `start.sh` -> server -> `ssenc`         | inherited, breaks when one link drops it |
-| 4 variables                            | `GITS_ENCRYPTION_SOCKET`, `GITS_ENCRYPTION_SSH_KEY`, `GITS_DEMO_SSENC`, `GITS_DEMO_LOG` | `env.sh` |
+| 4 variables                            | `GITS_ENCRYPTION_SOCKET`, `GITS_ENCRYPTION_SSH_PUBLIC_KEY`, `GITS_DEMO_SSENC`, `GITS_DEMO_LOG` | `env.sh` |
 
 And what it costs at run time, for every gits command: one Node.js process started and
 stopped, a test (`server.js test`: 2 more `ssenc` processes), then for every encrypted file one
@@ -151,7 +151,7 @@ private key never has to be in a file gits can read.
 The whole setup of this demo becomes one line:
 
 ```sh
-export GITS_ENCRYPTION_SSH_PUBLIC_KEY"$(ssh-keygen -lf ~/.ssh/gits.pub | cut -d " " -f 2)"
+export GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ~/.ssh/gits.pub | cut -d " " -f 2)"
 ```
 
 and `ssh-add` of that key. Nothing to start, nothing to build.
@@ -192,7 +192,7 @@ socket, and a choice between the two:
      "Not encrypted, use the file as it is" (`MALFORMED`) keeps working without a change.
 3. **Which one is used.** The trait or enum `Encoder` with two forms, picked once at the start:
 
-   | `GITS_ENCRYPTION_SOCKET` | `GITS_ENCRYPTION_SSH_KEY` | what gits does                                   |
+   | `GITS_ENCRYPTION_SOCKET` | `GITS_ENCRYPTION_SSH_PUBLIC_KEY` | what gits does                                   |
    | ------------------------ | ------------------------- | ------------------------------------------------ |
    | defined                  | any                       | the socket, as today (a server of your own wins) |
    | not defined              | defined                   | encrypts itself (only in the build with `ssenc`) |
@@ -234,7 +234,7 @@ socket, and a choice between the two:
 - **Better errors.** gits gets a typed error with the path, instead of a line of text from
   another process.
 - **Several keys** (one file opened by your key and by a backup key): `encrypt()` takes a list
-  of keys. `GITS_ENCRYPTION_SSH_KEY` could be a list. The demo server passes only one.
+  of keys. `GITS_ENCRYPTION_SSH_PUBLIC_KEY` could be a list. The demo server passes only one.
 - **Nothing can be "not running"**: the most common error of the current setup is gone.
 
 ## Recommendation
@@ -255,10 +255,10 @@ build and the tests. No change in the logic of push / pull / diff / crypt.
 1. **One binary or two?** A build with `ssenc` next to the plain one (two downloads, the user
    chooses), or encryption always inside (one binary, simpler to explain, cryptography in it
    for everybody).
-2. **The name of the variable.** `GITS_ENCRYPTION_SSH_KEY` is already used by the demos for the
+2. **The name of the variable.** `GITS_ENCRYPTION_SSH_PUBLIC_KEY` is already used by the demos for the
    server. Using the same name in gits is natural, but a terminal where it is exported (it
    happened in this demo) would switch the encryption on for a gits which had none before.
 3. **Both variables defined**: the socket wins (the table above), or an error?
-4. **One key or a list** in `GITS_ENCRYPTION_SSH_KEY`?
+4. **One key or a list** in `GITS_ENCRYPTION_SSH_PUBLIC_KEY`?
 5. **The `previous` rule**: repeated in gits, or moved into the library of encrypt first, so
    both the command line and gits use the same code?

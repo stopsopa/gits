@@ -59,7 +59,7 @@ What to notice:
   the files itself. So gits, the server and `ssenc` have to see the same disk.
 - **The key is never sent to anybody.** `ssenc` asks the agent to sign something with the key
   and builds the encryption key from the signature. The private key stays in the agent.
-- **gits doesn't know the key at all.** Which key is used (`GITS_ENCRYPTION_SSH_KEY`) is read
+- **gits doesn't know the key at all.** Which key is used (`GITS_ENCRYPTION_SSH_PUBLIC_KEY`) is read
   by the server and passed to `ssenc` as an argument.
 - **The storage sees only encrypted bytes.** Encryption happens between the project and the
   clone, before git is asked to commit.

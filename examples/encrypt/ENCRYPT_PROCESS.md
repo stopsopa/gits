@@ -134,8 +134,8 @@ is never contacted: gits only takes the name of the directory in the storage fro
 |---|---|---|
 | `GITS_SOURCE` | `examples/encrypt/gits_source` | **the storage.** gits reads it. Always the one of the demo: `GITS_SOURCE` of your terminal (your real storage) is ignored, the demo can't push there. Somewhere else: `GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES` |
 | `GITS_ENCRYPTION_SOCKET` | `examples/encrypt/tmp/ssenc.sock` | **the socket.** gits reads it: where it sends its requests. At most about 100 characters. Defined as an empty text (`GITS_ENCRYPTION_SOCKET= /bin/bash gits.sh ...`): no socket, the wrapper starts gits without it and without `start.sh` / `stop.sh` |
-| `GITS_ENCRYPTION_SSH_KEY` | `examples/encrypt/tmp/key` | the one variable which says which ssh key is used: it encrypts and it opens what is stored (private key file, the public one is `<file>.pub`). Only `start.sh` and `server.ts` use it. The path of the file, nothing is added to it: a full one, or relative to the directory the command is started in (`tmp/key2` in `examples/encrypt`, `../tmp/key2` in `repoa`) |
-| `GITS_ENCRYPTION_REKEY_SSH_KEY` | empty | empty by default and it should stay so. Only for the one example of step 7, `gits crypt rekey`, which needs two keys at the same time: the key the stored files get in place of `GITS_ENCRYPTION_SSH_KEY`. Given only in that command, as the path of the private key file: a full one, or relative to the directory the command is started in (`tmp/key2` in `examples/encrypt`, `../tmp/key` in `repoa`). Nothing is added to it |
+| `GITS_ENCRYPTION_SSH_PUBLIC_KEY` | `examples/encrypt/tmp/key` | the one variable which says which ssh key is used: it encrypts and it opens what is stored (private key file, the public one is `<file>.pub`). Only `start.sh` and `server.ts` use it. The path of the file, nothing is added to it: a full one, or relative to the directory the command is started in (`tmp/key2` in `examples/encrypt`, `../tmp/key2` in `repoa`) |
+| `GITS_ENCRYPTION_REKEY_SSH_KEY` | empty | empty by default and it should stay so. Only for the one example of step 7, `gits crypt rekey`, which needs two keys at the same time: the key the stored files get in place of `GITS_ENCRYPTION_SSH_PUBLIC_KEY`. Given only in that command, as the path of the private key file: a full one, or relative to the directory the command is started in (`tmp/key2` in `examples/encrypt`, `../tmp/key` in `repoa`). Nothing is added to it |
 | `GITS_DEMO_LOG` | `examples/encrypt/server.log` | log of the server. Empty (`GITS_DEMO_LOG=""`): no log |
 | `SSH_AUTH_SOCK` | `examples/encrypt/tmp/agent.sock` | socket of the ssh-agent of the demo: the variable every program finds an agent by. Always the one of the demo, like `GITS_SOURCE`: `SSH_AUTH_SOCK` of your terminal (your own agent) is ignored, the demo can't load a key into it or stop it |
 | `GITS_DEMO_SSENC` | `examples/encrypt/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`GITS_DEMO_SSENC=ssenc` when you installed it) |
@@ -446,7 +446,7 @@ below the current directory (only a config says what should be encrypted, so the
 
 What the next command does, step by step:
 
-1. **`GITS_ENCRYPTION_SSH_PUBLIC_KEYtmp/key2`**: for this one command the key of the demo is the file
+1. **`GITS_ENCRYPTION_SSH_PUBLIC_KEY=tmp/key2`**: for this one command the key of the demo is the file
    `tmp/key2` (a path, relative to the directory you are in). Nothing else knows about keys: not
    gits, not the storage.
 2. **`gits.sh`** defines `GITS_SOURCE`, `GITS_ENCRYPTION_SOCKET`, `GITS_START=start.sh`,
@@ -474,7 +474,7 @@ What is encrypted is what was **stored** (the plain files in the storage). The l
 gits only lists the files it would encrypt.
 
 ```sh
-GITS_ENCRYPTION_SSH_PUBLIC_KEYtmp/key2 /bin/bash gits.sh crypt encrypt all --yes
+GITS_ENCRYPTION_SSH_PUBLIC_KEY=tmp/key2 /bin/bash gits.sh crypt encrypt all --yes
 # we will never want to decrypt all in GITS_SOURCE
 # WARNING: ACTUALLY NO, THIS IS USEFUL, YOU CAN DECODE THEN ENCODE AND RESET HARD 2 COMMITS COMMIT ALL AND ONLY THEN PUSH
 # WARNING: ACTUALLY NO, THIS IS USEFUL, YOU CAN DECODE THEN ENCODE AND RESET HARD 2 COMMITS COMMIT ALL AND ONLY THEN PUSH
@@ -489,11 +489,11 @@ GITS_ENCRYPTION_SSH_PUBLIC_KEYtmp/key2 /bin/bash gits.sh crypt encrypt all --yes
 ssh-keygen -lf tmp/key2.pub
 
 (cd repoa && /bin/bash ../gits.sh diff)                          # AUTH: the first key doesn't open it
-(cd repoa && GITS_ENCRYPTION_SSH_PUBLIC_KEY../tmp/key2 /bin/bash ../gits.sh diff)   # files are in sync
+(cd repoa && GITS_ENCRYPTION_SSH_PUBLIC_KEY=../tmp/key2 /bin/bash ../gits.sh diff)   # files are in sync
 ```
 
 From now on the key of this storage is `key2`: either write it into `env.sh`
-(`GITS_ENCRYPTION_SSH_KEY` default) or keep giving `GITS_ENCRYPTION_SSH_PUBLIC_KEYtmp/key2` (in `repoa`: `../tmp/key2`).
+(`GITS_ENCRYPTION_SSH_PUBLIC_KEY` default) or keep giving `GITS_ENCRYPTION_SSH_PUBLIC_KEY=tmp/key2` (in `repoa`: `../tmp/key2`).
 
 ## 7. Rekey: another key without decrypting to the storage
 
@@ -507,7 +507,7 @@ In step 6 the storage was plain for a moment (one commit with every secret reada
 /bin/bash gits.sh crypt status all        # encrypted: 4, the fingerprint of key
 ```
 
-The server has to know both keys: `GITS_ENCRYPTION_SSH_KEY` opens what is stored (`key`),
+The server has to know both keys: `GITS_ENCRYPTION_SSH_PUBLIC_KEY` opens what is stored (`key`),
 `GITS_ENCRYPTION_REKEY_SSH_KEY` is what the files get. `start.sh` loads both into the agent and the
 server answers the requests `rekey` / `rewrap` only then:
 
@@ -530,7 +530,7 @@ GITS_ENCRYPTION_REKEY_SSH_KEY=tmp/key2 /bin/bash gits.sh crypt rekey --storage -
   # default key is no longer good because we have rekeyed all files in the repo
   # default key is no longer good because we have rekeyed all files in the repo
 
-(cd repoa && GITS_ENCRYPTION_SSH_PUBLIC_KEY../tmp/key2 /bin/bash ../gits.sh diff)   # files are in sync
+(cd repoa && GITS_ENCRYPTION_SSH_PUBLIC_KEY=../tmp/key2 /bin/bash ../gits.sh diff)   # files are in sync
 ```
 
 `--rewrap-only` replaces only the key line at the top of each file, the content stays byte for
@@ -540,7 +540,7 @@ Here back to `key`, only for `repoa`:
 ```sh
 cd repoa
 git -C ../gits_source log --oneline | head -n 1
-GITS_ENCRYPTION_SSH_PUBLIC_KEY../tmp/key2 GITS_ENCRYPTION_REKEY_SSH_KEY=../tmp/key /bin/bash ../gits.sh crypt rekey --rewrap-only --yes
+GITS_ENCRYPTION_SSH_PUBLIC_KEY=../tmp/key2 GITS_ENCRYPTION_REKEY_SSH_KEY=../tmp/key /bin/bash ../gits.sh crypt rekey --rewrap-only --yes
 git -C ../gits_source show --stat HEAD            # one file, one line changed
 /bin/bash ../gits.sh diff                         # key opens repoa again
 cd ..
@@ -576,7 +576,7 @@ Try the ways out:
 cd repoa                          # from examples/encrypt
 
 # a start which fails (no such key): gits stops before doing anything, and stop.sh still ran
-GITS_ENCRYPTION_SSH_PUBLIC_KEY/no/such/key /bin/bash ../gits.sh diff; echo "exit code $?"
+GITS_ENCRYPTION_SSH_PUBLIC_KEY=/no/such/key /bin/bash ../gits.sh diff; echo "exit code $?"
 ls ../tmp                         # key key.pub key2 key2.pub
 
 # Ctrl+C in the middle: make the config slow, start, press Ctrl+C while it sleeps

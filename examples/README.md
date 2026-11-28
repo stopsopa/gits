@@ -32,7 +32,7 @@ They differ in one thing: **which ssh-agent holds the key**.
 | The agent | a private one: `start.sh` starts it for every gits command, `stop.sh` kills it | the one already running in your terminal (`SSH_AUTH_SOCK`). Nothing is started or stopped |
 | `SSH_AUTH_SOCK` | set by `env.sh` to `tmp/agent.sock`; the one of your terminal is ignored | not touched: whatever your terminal has |
 | Who loads the key | `start.sh` (`ssh-add` of the key file), every command | you: `ssh-add keys/key keys/key2`, a step of the guide |
-| `GITS_ENCRYPTION_SSH_KEY` | path of the private key file (`tmp/key`) | which of the loaded keys: its fingerprint (`SHA256:...`), no path |
+| `GITS_ENCRYPTION_SSH_PUBLIC_KEY` | path of the private key file (`tmp/key`) | which of the loaded keys: its fingerprint (`SHA256:...`), no path |
 | The private key file | needed at every command | needed only for `ssh-add` |
 | A key with a passphrase | not practical: it would be asked at every gits command | fine: asked once, by `ssh-add` |
 | Your own agent | never touched | used: two demo keys are added to it by you, and removed by `reset_setup.sh` (or by you) |

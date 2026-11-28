@@ -381,7 +381,7 @@ The design and the decisions: `examples/encrypt/ENCRYPT_IN_GITS_PLAN.md`.
   `start.sh` is only the server and its test; with a key which is not loaded the test fails
   and gits stops. Loading the keys (`ssh-add`) is a step of the guide, `reset_setup.sh` takes
   them out of the agent again
-- `GITS_ENCRYPTION_SSH_KEY` / `GITS_ENCRYPTION_REKEY_SSH_KEY` there: a fingerprint
+- `GITS_ENCRYPTION_SSH_PUBLIC_KEY` / `GITS_ENCRYPTION_REKEY_SSH_KEY` there: a fingerprint
   `SHA256:...` (the default: `ssh-keygen -lf keys/key.pub`), passed to `ssenc --ssh-key` as it is
 - its key files are in `keys/` and survive `reset_setup.sh`
 - it sets `GITS_PULL_TO_SYNC` to `examples/encrypt_os_ssh_agent/GITS_PULL_TO_SYNC`: the clone of

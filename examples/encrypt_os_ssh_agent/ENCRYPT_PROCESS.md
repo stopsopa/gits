@@ -162,8 +162,8 @@ is never contacted: gits only takes the name of the directory in the storage fro
 | `GITS_SOURCE` | `examples/encrypt_os_ssh_agent/gits_source` | **the storage.** gits reads it. Always the one of the demo: `GITS_SOURCE` of your terminal (your real storage) is ignored, the demo can't push there. Somewhere else: `GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES` |
 | `GITS_PULL_TO_SYNC` | `examples/encrypt_os_ssh_agent/GITS_PULL_TO_SYNC` | **the clone of the storage, kept between the commands.** gits reads it. Without it every command clones the whole storage into a directory with a random name inside the project and removes it at the end. With it: the first command clones there; every next one runs `git fetch --prune origin`, `git reset --hard` to what origin has and `git clean -f -d -x`, and the same reset and clean again at its end, so nothing decrypted and no local commit stays in it. Always the one of the demo: `GITS_PULL_TO_SYNC` of your terminal (the clone of your real storage) is ignored |
 | `GITS_ENCRYPTION_SOCKET` | `examples/encrypt_os_ssh_agent/tmp/ssenc.sock` | **the socket.** gits reads it: where it sends its requests. At most about 100 characters. Defined as an empty text (`GITS_ENCRYPTION_SOCKET= /bin/bash gits.sh ...`): no socket, the wrapper starts gits without it and without `start.sh` / `stop.sh` |
-| `GITS_ENCRYPTION_SSH_KEY` | the fingerprint of `keys/key`: `$(ssh-keygen -lf keys/key.pub \| cut -d " " -f 2)` | the one variable which says which ssh key is used: it encrypts and it opens what is stored. The key has to be loaded in the agent; this only says **which** of the keys there, by its fingerprint: `SHA256:...`, the second word of what `ssh-keygen -lf <file>.pub` and `ssh-add -l` print. Not a path: once a key is loaded, no file of it is needed. It goes to `ssenc --ssh-key` as it is. Only `start.sh` and `server.ts` use it |
-| `GITS_ENCRYPTION_REKEY_SSH_KEY` | empty | empty by default and it should stay so. Only for the one example of step 7, `gits crypt rekey`, which needs two keys at the same time: the key the stored files get in place of `GITS_ENCRYPTION_SSH_KEY`. A fingerprint too, given only in that command. That key has to be loaded in the agent too |
+| `GITS_ENCRYPTION_SSH_PUBLIC_KEY` | the fingerprint of `keys/key`: `$(ssh-keygen -lf keys/key.pub \| cut -d " " -f 2)` | the one variable which says which ssh key is used: it encrypts and it opens what is stored. The key has to be loaded in the agent; this only says **which** of the keys there, by its fingerprint: `SHA256:...`, the second word of what `ssh-keygen -lf <file>.pub` and `ssh-add -l` print. Not a path: once a key is loaded, no file of it is needed. It goes to `ssenc --ssh-key` as it is. Only `start.sh` and `server.ts` use it |
+| `GITS_ENCRYPTION_REKEY_SSH_KEY` | empty | empty by default and it should stay so. Only for the one example of step 7, `gits crypt rekey`, which needs two keys at the same time: the key the stored files get in place of `GITS_ENCRYPTION_SSH_PUBLIC_KEY`. A fingerprint too, given only in that command. That key has to be loaded in the agent too |
 | `SSH_AUTH_SOCK` | the one of your terminal | **not defined by the demo.** The ssh-agent: `start.sh` asks it which keys it has, `ssenc` asks it to sign. Whatever your terminal has is used |
 | `GITS_DEMO_LOG` | `examples/encrypt_os_ssh_agent/server.log` | log of the server. Empty (`GITS_DEMO_LOG=""`): no log |
 | `GITS_DEMO_SSENC` | `examples/encrypt_os_ssh_agent/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`GITS_DEMO_SSENC=ssenc` when you installed it) |
@@ -173,14 +173,14 @@ is never contacted: gits only takes the name of the directory in the storage fro
 
 A variable defined in the terminal wins over the default (besides `GITS_SOURCE` and `GITS_PULL_TO_SYNC`): `GITS_DEMO_LOG="" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff`.
 
-That includes `GITS_ENCRYPTION_SSH_KEY`: when it is exported in your terminal (e.g. you tried
-`export GITS_ENCRYPTION_SSH_PUBLIC_KEY...` with a key of your own), every command of this guide asks
+That includes `GITS_ENCRYPTION_SSH_PUBLIC_KEY`: when it is exported in your terminal (e.g. you tried
+`export GITS_ENCRYPTION_SSH_PUBLIC_KEY=...` with a key of your own), every command of this guide asks
 for **that** key, not for `keys/key`, and fails with `key SHA256:... is not loaded in ssh-agent`
 although the keys of the demo are loaded. Check and undo:
 
 ```sh
-echo "${GITS_ENCRYPTION_SSH_KEY}"         # empty: the default of env.sh is used, the key of the demo
-unset GITS_ENCRYPTION_SSH_KEY
+echo "${GITS_ENCRYPTION_SSH_PUBLIC_KEY}"         # empty: the default of env.sh is used, the key of the demo
+unset GITS_ENCRYPTION_SSH_PUBLIC_KEY
 ```
 
 ## 3. The keys: ssh-add
@@ -197,7 +197,7 @@ passphrase, to keep the demo short; a real key should have one, see [step 9](#9-
 
 **First without the key.** Try to use the encryption now. The wrapper starts `start.sh`, the
 server starts, and its test asks `ssenc` to encrypt a file. `ssenc` asks your agent for the key
-with the fingerprint of `GITS_ENCRYPTION_SSH_KEY`, and the agent doesn't have it:
+with the fingerprint of `GITS_ENCRYPTION_SSH_PUBLIC_KEY`, and the agent doesn't have it:
 
 ```sh
 cd examples/encrypt_os_ssh_agent/repoa
@@ -224,7 +224,7 @@ ssh-add -l                                # two more lines: ... gits-os-agent-de
 ```
 
 From now on the agent can sign with them, and the two private key files are not read by anything
-any more. What tells `ssenc` which of the loaded keys to use is `GITS_ENCRYPTION_SSH_KEY`: the
+any more. What tells `ssenc` which of the loaded keys to use is `GITS_ENCRYPTION_SSH_PUBLIC_KEY`: the
 fingerprint of the key, the text `ssh-add -l` shows for it. `ssh-keygen -lf` prints it for a
 public key file, as the second word of its line:
 
@@ -236,7 +236,7 @@ ssh-keygen -lf examples/encrypt_os_ssh_agent/keys/key.pub | cut -d " " -f 2    #
 `env.sh` runs exactly that for its default, and every command below which needs the other key
 gives `"$(ssh-keygen -lf keys/key2.pub | cut -d " " -f 2)"`: the demo generates its keys, so it
 can't have their fingerprints written down. With a key of your own you write the fingerprint
-itself (`GITS_ENCRYPTION_SSH_PUBLIC_KEY"SHA256:..."`), and the `.pub` file is not needed either.
+itself (`GITS_ENCRYPTION_SSH_PUBLIC_KEY="SHA256:..."`), and the `.pub` file is not needed either.
 
 The encryption works now. A command which changes nothing, to see it (the push itself is step 5):
 
@@ -570,7 +570,7 @@ below the current directory (only a config says what should be encrypted, so the
 
 What the next command does, step by step:
 
-1. **`GITS_ENCRYPTION_SSH_PUBLIC_KEY"$(ssh-keygen -lf keys/key2.pub | cut -d " " -f 2)"`**: for this
+1. **`GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf keys/key2.pub | cut -d " " -f 2)"`**: for this
    one command the key is `key2`, named by its fingerprint (`ssh-keygen -lf` reads it from the
    public key file, `cut` takes the second word: `SHA256:...`). The key is already loaded in
    your agent (step 3). Nothing else knows about keys: not gits, not the storage.
@@ -599,7 +599,7 @@ What is encrypted is what was **stored** (the plain files in the storage). The l
 gits only lists the files it would encrypt.
 
 ```sh
-GITS_ENCRYPTION_SSH_PUBLIC_KEY"$(ssh-keygen -lf keys/key2.pub | cut -d " " -f 2)" /bin/bash gits.sh crypt encrypt all --yes
+GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf keys/key2.pub | cut -d " " -f 2)" /bin/bash gits.sh crypt encrypt all --yes
 # we will never want to decrypt all in GITS_SOURCE
 # WARNING: ACTUALLY NO, THIS IS USEFUL, YOU CAN DECODE THEN ENCODE AND RESET HARD 2 COMMITS COMMIT ALL AND ONLY THEN PUSH
 # WARNING: ACTUALLY NO, THIS IS USEFUL, YOU CAN DECODE THEN ENCODE AND RESET HARD 2 COMMITS COMMIT ALL AND ONLY THEN PUSH
@@ -614,18 +614,18 @@ GITS_ENCRYPTION_SSH_PUBLIC_KEY"$(ssh-keygen -lf keys/key2.pub | cut -d " " -f 2)
 ssh-keygen -lf keys/key2.pub
 
 (cd repoa && /bin/bash ../gits.sh diff)                          # AUTH: the first key doesn't open it
-(cd repoa && GITS_ENCRYPTION_SSH_PUBLIC_KEY"$(ssh-keygen -lf ../keys/key2.pub | cut -d " " -f 2)" /bin/bash ../gits.sh diff)   # files are in sync
+(cd repoa && GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ../keys/key2.pub | cut -d " " -f 2)" /bin/bash ../gits.sh diff)   # files are in sync
 ```
 
 From now on the key of this storage is `key2`: either change the default of
-`GITS_ENCRYPTION_SSH_KEY` in `env.sh` (`keys/key.pub` -> `keys/key2.pub`), or keep giving it.
+`GITS_ENCRYPTION_SSH_PUBLIC_KEY` in `env.sh` (`keys/key.pub` -> `keys/key2.pub`), or keep giving it.
 To not repeat the long form, keep the fingerprint in a variable of the terminal; it is the same
 text from every directory:
 
 ```sh
 KEY2="$(ssh-keygen -lf keys/key2.pub | cut -d " " -f 2)"      # SHA256:..., also shown by: ssh-add -l
 echo "${KEY2}"
-(cd repoa && GITS_ENCRYPTION_SSH_PUBLIC_KEY"${KEY2}" /bin/bash ../gits.sh diff)     # files are in sync
+(cd repoa && GITS_ENCRYPTION_SSH_PUBLIC_KEY="${KEY2}" /bin/bash ../gits.sh diff)     # files are in sync
 ```
 
 ## 7. Rekey: another key without decrypting to the storage
@@ -641,7 +641,7 @@ ssh-add keys/key keys/key2
 /bin/bash gits.sh crypt status all        # encrypted: 4, the fingerprint of key
 ```
 
-The server has to know both keys: `GITS_ENCRYPTION_SSH_KEY` opens what is stored (`key`),
+The server has to know both keys: `GITS_ENCRYPTION_SSH_PUBLIC_KEY` opens what is stored (`key`),
 `GITS_ENCRYPTION_REKEY_SSH_KEY` is what the files get. Both are in your agent (the `ssh-add`
 above), and the server answers the requests `rekey` / `rewrap` only when the
 second variable is given:
@@ -665,7 +665,7 @@ GITS_ENCRYPTION_REKEY_SSH_KEY="$(ssh-keygen -lf keys/key2.pub | cut -d " " -f 2)
   # default key is no longer good because we have rekeyed all files in the repo
   # default key is no longer good because we have rekeyed all files in the repo
 
-(cd repoa && GITS_ENCRYPTION_SSH_PUBLIC_KEY"$(ssh-keygen -lf ../keys/key2.pub | cut -d " " -f 2)" /bin/bash ../gits.sh diff)   # files are in sync
+(cd repoa && GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ../keys/key2.pub | cut -d " " -f 2)" /bin/bash ../gits.sh diff)   # files are in sync
 ```
 
 `--rewrap-only` replaces only the key line at the top of each file, the content stays byte for
@@ -675,7 +675,7 @@ Here back to `key`, only for `repoa`:
 ```sh
 cd repoa
 git -C ../gits_source log --oneline | head -n 1
-GITS_ENCRYPTION_SSH_PUBLIC_KEY"$(ssh-keygen -lf ../keys/key2.pub | cut -d " " -f 2)" GITS_ENCRYPTION_REKEY_SSH_KEY="$(ssh-keygen -lf ../keys/key.pub | cut -d " " -f 2)" /bin/bash ../gits.sh crypt rekey --rewrap-only --yes
+GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ../keys/key2.pub | cut -d " " -f 2)" GITS_ENCRYPTION_REKEY_SSH_KEY="$(ssh-keygen -lf ../keys/key.pub | cut -d " " -f 2)" /bin/bash ../gits.sh crypt rekey --rewrap-only --yes
 git -C ../gits_source show --stat HEAD            # one file, one line changed
 /bin/bash ../gits.sh diff                         # key opens repoa again
 cd ..
@@ -725,7 +725,7 @@ Try the ways out:
 cd repoa                          # from examples/encrypt_os_ssh_agent
 
 # a start which fails (a fingerprint of no key): gits stops before doing anything, and stop.sh still ran
-GITS_ENCRYPTION_SSH_PUBLIC_KEY"SHA256:nosuchkey" /bin/bash ../gits.sh diff; echo "exit code $?"
+GITS_ENCRYPTION_SSH_PUBLIC_KEY="SHA256:nosuchkey" /bin/bash ../gits.sh diff; echo "exit code $?"
 ls ../tmp                         # empty
 
 # a key which is not in the agent (like in step 3): the same
@@ -756,8 +756,8 @@ nothing is started for them, and `stop.sh` finds nothing to stop.
   ssh-keygen -lf ~/.ssh/gits_encryption.pub            # SHA256:...
   ```
 
-  and in `env.sh` the default of `GITS_ENCRYPTION_SSH_KEY`: that fingerprint, written as it is
-  (`"${GITS_ENCRYPTION_SSH_KEY:-SHA256:...}"`), no `ssh-keygen` there any more. Only `ssh-ed25519` and `ssh-rsa` keys work. Keep a copy of the
+  and in `env.sh` the default of `GITS_ENCRYPTION_SSH_PUBLIC_KEY`: that fingerprint, written as it is
+  (`"${GITS_ENCRYPTION_SSH_PUBLIC_KEY:-SHA256:...}"`), no `ssh-keygen` there any more. Only `ssh-ed25519` and `ssh-rsa` keys work. Keep a copy of the
   private key file: the agent is only memory.
   More: [USE_OS_SSH_WITH_SEPARATE_SSH_KEY.md](USE_OS_SSH_WITH_SEPARATE_SSH_KEY.md)
 - the key is not loaded (a new session, a restart): gits doesn't hang and doesn't push anything

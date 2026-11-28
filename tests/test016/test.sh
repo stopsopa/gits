@@ -292,7 +292,7 @@ test "after it gits works without the socket"
 
 # ---------- 6. encrypt everything with another key ----------
 
-export GITS_ENCRYPTION_SSH_PUBLIC_KEY"${DEMO}/tmp/key2"
+export GITS_ENCRYPTION_SSH_PUBLIC_KEY="${DEMO}/tmp/key2"
 
 COMMAND='cd "${DEMO}" && w crypt encrypt all --yes 2>&1 | has "4 files changed in the storage"; forms; with "$(fp key2)"; with "$(fp key)"'
 EXPECTED_STDOUT="4 files changed in the storage
@@ -310,7 +310,7 @@ EXPECTED_STDERR=""
 EXPECTED_CODE="0"
 test "key2 opens them: in sync"
 
-unset GITS_ENCRYPTION_SSH_KEY
+unset GITS_ENCRYPTION_SSH_PUBLIC_KEY
 
 COMMAND='w diff 2>&1 | has "AUTH" "is it stored with another key"'
 EXPECTED_STDOUT="AUTH
@@ -385,7 +385,7 @@ EXPECTED_STDERR=""
 EXPECTED_CODE="1"
 test "after rekey: the first key doesn't open"
 
-export GITS_ENCRYPTION_SSH_PUBLIC_KEY"${DEMO}/tmp/key2"
+export GITS_ENCRYPTION_SSH_PUBLIC_KEY="${DEMO}/tmp/key2"
 
 # the content survived the rekey: pull brings back a removed local file, also the binary one
 COMMAND='w isinsync; echo "repoa ${?}"; cd "${DEMO}/repob" && cp secrets/cert.bin "${WORK}/cert.before" && rm secrets/cert.bin .env.local && w pull --yes 2>&1 | has "files pulled"; cmp secrets/cert.bin "${WORK}/cert.before" && cat .env.local'
@@ -412,7 +412,7 @@ EXPECTED_CODE="0"
 test "crypt rekey --rewrap-only: only the key line changed"
 
 unset GITS_ENCRYPTION_REKEY_SSH_KEY
-unset GITS_ENCRYPTION_SSH_KEY
+unset GITS_ENCRYPTION_SSH_PUBLIC_KEY
 
 # repoa is back on the first key, repob stays on key2
 COMMAND='w isinsync; echo "repoa ${?}"; cd "${DEMO}" && with "$(fp key)"; with "$(fp key2)"'

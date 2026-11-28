@@ -10,7 +10,7 @@
  *
  * and for "gits crypt rekey", only when GITS_ENCRYPTION_REKEY_SSH_KEY is defined (else: error USAGE):
  *
- *   rekey  "<encrypted file>" "<encrypted file>" ->   ok rekey "<encrypted file>"     opened with GITS_ENCRYPTION_SSH_KEY,
+ *   rekey  "<encrypted file>" "<encrypted file>" ->   ok rekey "<encrypted file>"     opened with GITS_ENCRYPTION_SSH_PUBLIC_KEY,
  *   rewrap "<encrypted file>" "<encrypted file>" ->   ok rewrap "<encrypted file>"    afterwards only GITS_ENCRYPTION_REKEY_SSH_KEY
  *                                                                                     opens it. rewrap: only the key
  *                                                                                     lines change, not the content
@@ -27,7 +27,7 @@
  *   rekey    ssenc rekey --ssh-key <key> --new-ssh-key <new key> -i <encrypted> -o <encrypted>
  *   rewrap   the same with --rewrap-only
  *
- * <key> is GITS_ENCRYPTION_SSH_KEY exactly as it is: the fingerprint (SHA256:...) of a key
+ * <key> is GITS_ENCRYPTION_SSH_PUBLIC_KEY exactly as it is: the fingerprint (SHA256:...) of a key
  * which is loaded in the ssh-agent. No key file is read by anybody. (ssenc also takes a public
  * key file there.)
  *
@@ -48,7 +48,7 @@
  *
  * Env vars:
  *   GITS_ENCRYPTION_SOCKET   the socket (required)
- *   GITS_ENCRYPTION_SSH_KEY          which key (required): its fingerprint, SHA256:...
+ *   GITS_ENCRYPTION_SSH_PUBLIC_KEY          which key (required): its fingerprint, SHA256:...
  *                                    The key has to be loaded in the agent of SSH_AUTH_SOCK
  *   GITS_ENCRYPTION_REKEY_SSH_KEY    the same for the key files get by rekey / rewrap (optional)
  *   SSH_AUTH_SOCK                    the ssh-agent (read by ssenc, not by this file)
@@ -161,7 +161,7 @@ function ssenc(args: string[]): Promise<void> {
 }
 
 /** The key which encrypts, and which opens what is stored: its fingerprint (SHA256:...), as it is. */
-const currentKey = () => env("GITS_ENCRYPTION_SSH_KEY");
+const currentKey = () => env("GITS_ENCRYPTION_SSH_PUBLIC_KEY");
 
 /** The key the stored files get by rekey / rewrap. */
 function newKey(command: Command): string {

@@ -7,7 +7,7 @@
 #   2. a test through that socket: a file is encrypted, decrypted and compared
 #
 # It starts no ssh-agent, loads no key and doesn't look into the agent at all: the agent is the
-# one of your terminal (SSH_AUTH_SOCK) and loading the key ${GITS_ENCRYPTION_SSH_KEY} into it
+# one of your terminal (SSH_AUTH_SOCK) and loading the key ${GITS_ENCRYPTION_SSH_PUBLIC_KEY} into it
 # is done by you (ssh-add, see ENCRYPT_PROCESS.md). When the key is not there the test (2) fails,
 # with what ssenc said: "key SHA256:... is not loaded in ssh-agent (check: ssh-add -l)".
 #

@@ -108,7 +108,7 @@ ssenc encrypt --ssh-key "SHA256:nothere" -i plain -o enc       # ENV: key SHA256
 ```
 
 So the answer to "why do we always give paths to key files": we don't have to. `server.ts` of
-the first demo adds `.pub` to `GITS_ENCRYPTION_SSH_KEY` and passes that path. The one of this
+the first demo adds `.pub` to `GITS_ENCRYPTION_SSH_PUBLIC_KEY` and passes that path. The one of this
 directory passes the value as it is, so it can be a public key file or a fingerprint.
 
 ## A separate key for gits in your own agent
@@ -165,7 +165,7 @@ Compared with [examples/encrypt](../encrypt/ENCRYPT_PROCESS.md), which has an ag
 | File | examples/encrypt | this directory |
 | --- | --- | --- |
 | `env.sh` | `SSH_AUTH_SOCK` is set to a socket of the demo (`tmp/agent.sock`), the one of your terminal is ignored | `SSH_AUTH_SOCK` is not mentioned: the one of your terminal is used |
-| `env.sh` | `GITS_ENCRYPTION_SSH_KEY`: path of the **private** key file | `GITS_ENCRYPTION_SSH_KEY`: the **fingerprint** of the key, `SHA256:...`. The default is read with `ssh-keygen -lf keys/key.pub`, because the demo generates its keys |
+| `env.sh` | `GITS_ENCRYPTION_SSH_PUBLIC_KEY`: path of the **private** key file | `GITS_ENCRYPTION_SSH_PUBLIC_KEY`: the **fingerprint** of the key, `SHA256:...`. The default is read with `ssh-keygen -lf keys/key.pub`, because the demo generates its keys |
 | `keys.sh` | creates the keys in `tmp/` | creates the keys in `keys/`, and says whether your agent has them. Loads nothing |
 | `start.sh` | starts an agent, `ssh-add` of the key file(s), then the server | starts no agent, loads nothing and doesn't look into the agent: only the server and its test. A key which is not loaded makes the test fail, with what `ssenc` said |
 | `stop.sh` | stops the server and the agent | stops the server |
@@ -181,13 +181,13 @@ With your own key in place of the demo keys:
 
 ```sh
 ssh-add ~/.ssh/gits_encryption                                  # once per session, passphrase asked here
-export GITS_ENCRYPTION_SSH_PUBLIC_KEY"$(ssh-keygen -lf ~/.ssh/gits_encryption.pub | cut -d " " -f 2)"     # its fingerprint: SHA256:...
+export GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ~/.ssh/gits_encryption.pub | cut -d " " -f 2)"     # its fingerprint: SHA256:...
 /bin/bash examples/encrypt_os_ssh_agent/gits.sh push --yes
 ```
 
 (`export` keeps the variable for the whole terminal: every later command of the demo asks for
 this key, also the ones of [ENCRYPT_PROCESS.md](ENCRYPT_PROCESS.md) which expect the key of the
-demo. Back to the demo: `unset GITS_ENCRYPTION_SSH_KEY`.)
+demo. Back to the demo: `unset GITS_ENCRYPTION_SSH_PUBLIC_KEY`.)
 
 and for a rotation, both keys loaded:
 
@@ -213,7 +213,7 @@ Two things to know:
 
 `--ssh-key` is **not left out**. It stays in every call, only its value changes: the fingerprint
 in place of the path. The code of `server.ts` is the same for both, `currentKey()` just returns
-whatever `GITS_ENCRYPTION_SSH_KEY` holds:
+whatever `GITS_ENCRYPTION_SSH_PUBLIC_KEY` holds:
 
 ```
 ssenc encrypt --mode auto --ssh-key keys/key.pub      -i IN -o OUT      a path: the public key is read from the file
@@ -247,7 +247,7 @@ the new one signs to lock it again. In the demo these are the two variables, and
 
 ```sh
 # --ssh-key: the key which opens what is stored
-export GITS_ENCRYPTION_SSH_PUBLIC_KEY"$(ssh-keygen -lf ~/.ssh/gits_encryption.pub | cut -d " " -f 2)"
+export GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ~/.ssh/gits_encryption.pub | cut -d " " -f 2)"
 
 # --new-ssh-key: the target
 GITS_ENCRYPTION_REKEY_SSH_KEY="$(ssh-keygen -lf ~/.ssh/gits_encryption_new.pub | cut -d " " -f 2)" /bin/bash gits.sh crypt rekey --storage --yes
