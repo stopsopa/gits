@@ -68,25 +68,36 @@ chmod 755 ~/.gits/gits
 ```
 
 Add two lines to the startup file of your shell. Put the url of your storage repository in place
-of the placeholder and run **one** of the two blocks, once: the first is for zsh (`~/.zshrc`), the
-second for bash (`~/.bashrc`):
+of the placeholder and run **one** of the two blocks: the first is for zsh (`~/.zshrc`), the
+second for bash (`~/.bashrc`). It is safe to run it again: when the lines are already there (the
+comment `# gits - https://github.com/stopsopa/gits` is what is looked for), nothing is added:
 
 ```sh
-cat <<'EEE' >> ~/.zshrc
+if grep -qF '# gits - https://github.com/stopsopa/gits' ~/.zshrc 2> /dev/null; then
+  echo "already in ~/.zshrc, nothing added"
+else
+  cat <<'EEE' >> ~/.zshrc
 
 # gits - https://github.com/stopsopa/gits
 export PATH="${HOME}/.gits:${PATH}"
 export GITS_SOURCE="git@github.com:<owner>/<storage repository>.git"
 EEE
+  echo "added to ~/.zshrc"
+fi
 ```
 
 ```sh
-cat <<'EEE' >> ~/.bashrc
+if grep -qF '# gits - https://github.com/stopsopa/gits' ~/.bashrc 2> /dev/null; then
+  echo "already in ~/.bashrc, nothing added"
+else
+  cat <<'EEE' >> ~/.bashrc
 
 # gits - https://github.com/stopsopa/gits
 export PATH="${HOME}/.gits:${PATH}"
 export GITS_SOURCE="git@github.com:<owner>/<storage repository>.git"
 EEE
+  echo "added to ~/.bashrc"
+fi
 ```
 
 Open a **new terminal** and check that it works, without any path:
