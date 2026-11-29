@@ -38,10 +38,10 @@ wget -O gits \
 mkdir -p ~/.gits
 mv gits ~/.gits/
 chmod 755 ~/.gits/gits
-~/.gits/gits --help
+~/.gits/gits --version
 # then ~/.zshrc & ~/.bashrc https://github.com/stopsopa/gits#install:~:text=Add%20two%20lines%20to%20the%20startup
 source ~/.zshrc
-gits --help
+gits --version
 
 ENCRYPT_VERSION="v0.1.0 find version up to date"
 ENCRYPT_VERSION="v0.1.0"
@@ -108,10 +108,10 @@ wget -O gits \
 mkdir -p ~/.gits
 mv gits ~/.gits/
 chmod 755 ~/.gits/gits
-~/.gits/gits --help
+~/.gits/gits --version
 # then ~/.zshrc & ~/.bashrc https://github.com/stopsopa/gits#install:~:text=Add%20two%20lines%20to%20the%20startup
 source ~/.zshrc
-gits --help
+gits --version
   # "gits --update" of this binary downloads gits_combined again, not the regular one
 
 # not needed here, compared with the regular binary:
@@ -126,6 +126,19 @@ gits --env
 # add to ~/.zshrc & ~/.bashrc
 # or 
 vi ~/.any_shell_common.sh
+
+# we don't need to set all of these (commented), wee need the rest
+  export PATH="${HOME}/.gits:${PATH}"
+  export GITS_SOURCE=git@github.com:stopsopa/gitstorage.git
+  export GITS_PULL_TO_SYNC="~/.gits/GITS_PULL_TO_SYNC"
+  # export GITS_ENCRYPTION_SOCKET="~/.gits/ssenc.sock"
+  # export GITS_SOCKET_SERVER_LOG="~/.gits/server.log"
+  # export GITS_SERVER_DEBUG="true"
+  # export SSENC_BINARY="/Users/szdz/.ssenc/ssenc"
+  # export GITS_START="~/.gits/start.sh"
+  # export GITS_EXIT="~/.gits/stop.sh"
+  export GITS_ENCRYPTION_SSH_PUBLIC_KEY="SHA256:xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
 export GITS_SOURCE=git@github.com:stopsopa/xxxxxxxxx.git
 # https://stopsopa.github.io/encrypt/encryptor/#enc=%23ssenc1+lines+ws%3D1+pad%3D16%0A%23slot+pw+argon2id+m%3D65536%2Ct%3D3%2Cp%3D4+B99Ud3kBZxOXdv5uZZZM-w+6f23ZvNyZyst631nuE_dAl1st5bTiB6vbwzVwVX1jJ_I2DRkycosuxrl7fVoseMc%0A__u9W-_r8o9neispfjZHmJlvEnsz10nJueKTlZ4Kg7bihnukc3Wy0bdJl-lABUx9ZsgBOq19eyXXKw_Qbg1Fd7UNPpyI_SvEwhNaPyR9c8Q
 
