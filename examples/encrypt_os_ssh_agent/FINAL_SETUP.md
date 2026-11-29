@@ -1,4 +1,28 @@
 
+# common things
+
+
+```sh
+
+# NOTE: in case of any errors use `gits --env` to extract how prod gits is configure for work
+
+# for encryption it is important to load key
+
+
+# then we have to add to ssh-add
+ssh-add -L
+ssh-add ~/.ssh/gits_encryption
+ssh-add -L
+ssh-add -l 
+ssh-add -d ~/.ssh/gits_encryption.pub  # to remove for testing
+
+# If key is not available then error will be thrown:
+$ gits diff
+server.ts error: the server replied >error ENV key SHA256:uyxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxRk is not loaded in ssh-agent (check: ssh-add -l)<
+/Users/xxxx/.gits/start.sh error: encryption through GITS_ENCRYPTION_SOCKET=>/Users/xxxx/.gits/ssenc.sock< doesn't work (is the key loaded? ssh-add -l). The log of the server: >/Users/xxxx/.gits/server.log< (GITS_SERVER_DEBUG=>true<, "true" switches it on)
+gits error: GITS_START: script >/Users/xxxx/.gits/start.sh< ended with exit code 1
+```
+
 # using regular gits binary 
 (with socket for encryption and server)
 
@@ -67,11 +91,4 @@ export GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ~/.ssh/gits_encryption.p
 echo "export GITS_ENCRYPTION_SSH_PUBLIC_KEY=\"${GITS_ENCRYPTION_SSH_PUBLIC_KEY}\""
   # WARNING: put some comments around to explain what key is that
 
-
-
-# then we have to add to ssh-add
-ssh-add -L
-ssh-add ~/.ssh/gits_encryption
-ssh-add -L
-ssh-add -l 
 ```
