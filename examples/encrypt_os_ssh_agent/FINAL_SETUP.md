@@ -40,6 +40,7 @@ export GITS_SOURCE=git@github.com:stopsopa/xxxxxxxxx.git
 export GITS_PULL_TO_SYNC="~/.ssenc/GITS_PULL_TO_SYNC"
 export GITS_ENCRYPTION_SOCKET="~/.ssenc/ssenc.sock"
 export GITS_SOCKET_SERVER_LOG="~/.ssenc/server.log"
+export GITS_SERVER_DEBUG="false" # "true": the server writes its log to GITS_SOCKET_SERVER_LOG
 export SSENC_BINARY="$(whereis ssenc | awk '{print $2}')"
   # but actually expand that directly, don't run ssh-keygen in ~/.zshrc or ~/.bashrc
 echo "SSENC_BINARY >${SSENC_BINARY}<" # inspect just in case
