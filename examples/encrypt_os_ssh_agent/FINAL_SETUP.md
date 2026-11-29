@@ -1,3 +1,36 @@
+# two setups, one result
+
+gits keeps the files of a project which don't belong to its repository (`.env`, local configs)
+in one private git repository, the storage. A file marked `:e:` is stored there encrypted, with
+an ssh key which stays in the ssh-agent of your terminal.
+
+gits can be installed in two ways. Both store exactly the same encrypted files, so a storage
+written by one is read by the other, and you can switch later. They differ in **who does the
+encryption**:
+
+|                      | regular `gits`                                                       | `gits_combined`                         |
+| -------------------- | -------------------------------------------------------------------- | --------------------------------------- |
+| who encrypts         | a separate program, `ssenc`, from the project [encrypt](https://github.com/stopsopa/encrypt) | gits itself: the code of encrypt is compiled into the binary |
+| how gits reaches it  | a small server (`server.ts`, Node.js) on a unix socket; gits starts it before each command (`start.sh`) and stops it after (`stop.sh`) | a function call inside the same process |
+| to install           | gits, `ssenc`, `start.sh`, `stop.sh`, `server.ts`, Node.js >= 22.18  | one binary                              |
+| variables to define  | the storage, the key, the socket, `SSENC_BINARY`, `GITS_START`, `GITS_EXIT` | the storage, the key              |
+| the private key      | in the ssh-agent, never in a file gits reads                          | the same                                |
+
+**The regular setup** is gits standing alone: it knows nothing about encryption. It sends one
+line of text to a socket ("encode this file into that file") and waits for the reply. Everything
+behind the socket is replaceable: the server, the encryptor, even the whole idea of how files
+are encrypted. More parts to install and to keep running, but each one can be inspected, logged
+and swapped on its own.
+
+**The combined setup** is one special binary which does all of it by itself. Nothing to start,
+nothing to stop, no Node.js, no second project to install. Less to go wrong, but the encryption
+is fixed: it is always encrypt (`ssenc`).
+
+Not sure which: take `gits_combined`. Take the regular one when you want your own encryptor
+behind the socket, or want to see every request in a log.
+
+Pictures of both: [DIAGRAM.md](DIAGRAM.md) (regular) and
+[DIAGRAM_COMBINED_BINARY.md](DIAGRAM_COMBINED_BINARY.md) (combined).
 
 # common things
 
@@ -25,6 +58,11 @@ gits error: GITS_START: script >/Users/xxxx/.gits/start.sh< ended with exit code
 
 # using regular gits binary 
 (with socket for encryption and server)
+
+gits stands alone here and doesn't encrypt. Along the way there are three more parts: the
+encryptor (`ssenc`), a server which calls it (`server.ts`), and the socket gits talks to the
+server through. `start.sh` and `stop.sh` start and stop the server around every gits command.
+So this section installs two binaries and three scripts, and defines a variable for each part.
 
 ```sh
 
@@ -95,6 +133,11 @@ echo "export GITS_ENCRYPTION_SSH_PUBLIC_KEY=\"${GITS_ENCRYPTION_SSH_PUBLIC_KEY}\
 
 # using combined
 (gits_combined: the encryption is compiled in, no socket, no server, no ssenc binary, no Node.js)
+
+The opposite of the section above: one special binary, `gits_combined`, with the encryptor
+inside. There is no server, no socket and nothing to start or stop, so this section is the
+section above with most of it removed: one download, and the six variables which belonged to
+the server are gone.
 
 ```sh
 
