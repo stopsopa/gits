@@ -9,11 +9,11 @@
 # Registered once, in ~/.zshrc / ~/.bashrc. gits runs it as the last thing of every command,
 # however it ended (also after an error, Ctrl+C or kill):
 #
-#   export GITS_EXIT="${HOME}/.ssenc/stop.sh"
+#   export GITS_EXIT="${HOME}/.gits/stop.sh"
 #
 # By hand, from any directory:
 #
-#   /bin/bash ~/.ssenc/stop.sh
+#   /bin/bash ~/.gits/stop.sh
 #
 # Env vars: GITS_ENCRYPTION_SOCKET (the socket file to remove), from the terminal.
 #
@@ -32,7 +32,7 @@ case ${_SHELL} in
     ;;
 esac
 
-# A value written as "~/..." in quotes (export X="~/.ssenc/...") reaches this script with the
+# A value written as "~/..." in quotes (export X="~/.gits/...") reaches this script with the
 # "~" not expanded: the shell expands it only without the quotes. It is expanded here.
 GITS_ENCRYPTION_SOCKET="${GITS_ENCRYPTION_SOCKET/#\~\//${HOME}/}"
 

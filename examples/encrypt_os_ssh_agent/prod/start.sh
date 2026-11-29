@@ -8,20 +8,20 @@
 #
 # Exit code 0: gits can use the socket. Anything else: an error was printed.
 #
-# Where it lives: this file, stop.sh and server.ts in one directory, e.g. ~/.ssenc/
+# Where it lives: this file, stop.sh and server.ts in one directory, e.g. ~/.gits/
 #
-#   mkdir -p ~/.ssenc
-#   cp examples/encrypt_os_ssh_agent/prod/{start.sh,stop.sh,server.ts} ~/.ssenc/
+#   mkdir -p ~/.gits
+#   cp examples/encrypt_os_ssh_agent/prod/{start.sh,stop.sh,server.ts} ~/.gits/
 #
 # Registered once, in ~/.zshrc / ~/.bashrc. gits runs it as the first thing of every command,
 # waits for it, and stops when it fails:
 #
-#   export GITS_START="${HOME}/.ssenc/start.sh"
-#   export GITS_EXIT="${HOME}/.ssenc/stop.sh"
+#   export GITS_START="${HOME}/.gits/start.sh"
+#   export GITS_EXIT="${HOME}/.gits/stop.sh"
 #
 # By hand, from any directory (stop it with stop.sh):
 #
-#   /bin/bash ~/.ssenc/start.sh
+#   /bin/bash ~/.gits/start.sh
 #
 # Different from the demo:
 #   - no env.sh: the variables come from your terminal (~/.zshrc), this script only checks them
@@ -30,7 +30,7 @@
 #   - the pid file is next to this file: server.pid
 #
 # Env vars (all from the terminal):
-#   GITS_ENCRYPTION_SOCKET           required: the socket, e.g. ${HOME}/.ssenc/ssenc.sock
+#   GITS_ENCRYPTION_SOCKET           required: the socket, e.g. ${HOME}/.gits/ssenc.sock
 #                                    (at most about 100 characters)
 #   GITS_ENCRYPTION_SSH_PUBLIC_KEY   required: fingerprint (SHA256:...) of a key which is
 #                                    loaded in the ssh-agent (ssh-add -l)
@@ -39,7 +39,7 @@
 #   GITS_SERVER_DEBUG                optional: "true" = the server writes its log (one line per
 #                                    file, and the errors) to GITS_SOCKET_SERVER_LOG.
 #                                    Anything else, or not defined: nothing is logged
-#   GITS_SOCKET_SERVER_LOG           the file of that log, e.g. ${HOME}/.ssenc/server.log.
+#   GITS_SOCKET_SERVER_LOG           the file of that log, e.g. ${HOME}/.gits/server.log.
 #                                    Required when GITS_SERVER_DEBUG is "true"
 #   GITS_ENCRYPTION_REKEY_SSH_KEY    optional: only for "gits crypt rekey"
 #
@@ -70,7 +70,7 @@ function fail {
   exit 1
 }
 
-# A value written as "~/..." in quotes (export X="~/.ssenc/...") reaches this script with the
+# A value written as "~/..." in quotes (export X="~/.gits/...") reaches this script with the
 # "~" not expanded: the shell expands it only without the quotes. It is expanded here.
 GITS_ENCRYPTION_SOCKET="${GITS_ENCRYPTION_SOCKET/#\~\//${HOME}/}"
 GITS_SOCKET_SERVER_LOG="${GITS_SOCKET_SERVER_LOG/#\~\//${HOME}/}"

@@ -1,7 +1,7 @@
 /**
  * Production version of examples/encrypt_os_ssh_agent/server.ts (setup: FINAL_SETUP.md).
  * The same server, with two differences: it is run by Node.js as it is (no esbuild, no
- * server.js), and it lives wherever start.sh and stop.sh live, e.g. ~/.ssenc/
+ * server.js), and it lives wherever start.sh and stop.sh live, e.g. ~/.gits/
  *
  * It encrypts and decrypts for gits. gits never encrypts by itself: for an element
  * "SOURCE:e:TARGET" it sends one line to the unix socket GITS_ENCRYPTION_SOCKET and waits for
@@ -36,8 +36,8 @@
  *
  * Usage (started by start.sh, which checks the variables; Node.js >= 22.18, no flags, no build):
  *
- *   node ~/.ssenc/server.ts          the server: listens until it is killed
- *   node ~/.ssenc/server.ts test     a client: encrypts a file through the socket, decrypts it
+ *   node ~/.gits/server.ts          the server: listens until it is killed
+ *   node ~/.gits/server.ts test     a client: encrypts a file through the socket, decrypts it
  *                                    and compares. Exit code 0 when the server works
  *
  * Env vars:

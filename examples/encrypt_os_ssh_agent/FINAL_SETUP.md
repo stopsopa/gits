@@ -31,21 +31,32 @@ chmod 755 ~/.ssenc/ssenc
 source ~/.zshrc
 ssenc --help
 
+# the server which gits talks to: start.sh, stop.sh, server.ts (needs Node.js >= 22.18)
+# all three have to be in the same directory: ~/.gits/, next to the gits binary
+mkdir -p ~/.gits
+wget -O ~/.gits/start.sh \
+  https://raw.githubusercontent.com/stopsopa/gits/main/examples/encrypt_os_ssh_agent/prod/start.sh
+wget -O ~/.gits/stop.sh \
+  https://raw.githubusercontent.com/stopsopa/gits/main/examples/encrypt_os_ssh_agent/prod/stop.sh
+wget -O ~/.gits/server.ts \
+  https://raw.githubusercontent.com/stopsopa/gits/main/examples/encrypt_os_ssh_agent/prod/server.ts
+ls -la ~/.gits/
+
 # add to ~/.zshrc & ~/.bashrc
 # or 
 vi ~/.any_shell_common.sh
 export GITS_SOURCE=git@github.com:stopsopa/xxxxxxxxx.git
 # https://stopsopa.github.io/encrypt/encryptor/#enc=%23ssenc1+lines+ws%3D1+pad%3D16%0A%23slot+pw+argon2id+m%3D65536%2Ct%3D3%2Cp%3D4+B99Ud3kBZxOXdv5uZZZM-w+6f23ZvNyZyst631nuE_dAl1st5bTiB6vbwzVwVX1jJ_I2DRkycosuxrl7fVoseMc%0AN6aGsIEf0LwZ65vovNwnWgCYCQEcUssvLrYMYSjDFmJUe7PU2gfxF3vdExwr6qaiqR_YHC8lU5KA_o5nAr4PYM4Aonoq1FvbRFTo0sKQh28
 
-export GITS_PULL_TO_SYNC="~/.ssenc/GITS_PULL_TO_SYNC"
-export GITS_ENCRYPTION_SOCKET="~/.ssenc/ssenc.sock"
-export GITS_SOCKET_SERVER_LOG="~/.ssenc/server.log"
+export GITS_PULL_TO_SYNC="~/.gits/GITS_PULL_TO_SYNC"
+export GITS_ENCRYPTION_SOCKET="~/.gits/ssenc.sock"
+export GITS_SOCKET_SERVER_LOG="~/.gits/server.log"
 export GITS_SERVER_DEBUG="false" # "true": the server writes its log to GITS_SOCKET_SERVER_LOG
 export SSENC_BINARY="$(whereis ssenc | awk '{print $2}')"
   # but actually expand that directly, don't run ssh-keygen in ~/.zshrc or ~/.bashrc
 echo "SSENC_BINARY >${SSENC_BINARY}<" # inspect just in case
-export GITS_START="~/.ssenc/start.sh"
-export GITS_EXIT="~/.ssenc/stop.sh"
+export GITS_START="~/.gits/start.sh"
+export GITS_EXIT="~/.gits/stop.sh"
   # but actually expand that directly, don't run ssh-keygen in ~/.zshrc or ~/.bashrc
 
 # generate or just reuse key
