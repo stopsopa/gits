@@ -172,7 +172,11 @@ fn reports(binary: &Path, tag: &str) -> Result<(), String> {
     let out = cli(binary, ["--version"], Options::new())
         .map_err(|e| format!(">{}< can't be executed: {e}", binary.display()))?;
     let got = out.stdout_text().trim().to_string();
-    if out.success() && got == expected {
+    // exactly that line, or that line and something after it: a later version may say more
+    // in --version, and this one has to be able to update to it
+    let same = got == expected
+        || got.strip_prefix(expected.as_str()).is_some_and(|rest| rest.starts_with([' ', '\n']));
+    if out.success() && same {
         Ok(())
     } else {
         Err(format!(

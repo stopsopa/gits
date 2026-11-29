@@ -22,6 +22,13 @@ pub const VERSION: &str = env!("GITS_BUILD_VERSION");
 // one, "gits_combined" the one with the encryption compiled in (compile_combined.sh)
 pub const NAME: &str = if cfg!(feature = "combined") { "gits_combined" } else { "gits" };
 
+// Said after the version, so that both binaries say which one they are
+pub const KIND: &str = if cfg!(feature = "combined") {
+    "(combined: the encryption is compiled in)"
+} else {
+    "(regular: encryption through the socket GITS_ENCRYPTION_SOCKET)"
+};
+
 pub const ENV_SOURCE: &str = "GITS_SOURCE";
 
 // what every command needs
@@ -379,7 +386,7 @@ fn help() -> String {
         .collect();
     let mut out = format!(
         r#"
-{NAME} {VERSION}
+{NAME} {VERSION} {KIND}
 
 Keeps files which don't belong to the repository of a project (.env, local configs, dotfiles)
 in one private git repository, the storage. Each project describes its files in .git/gits.sh:
@@ -582,7 +589,12 @@ fn run() -> i32 {
             return 0;
         }
         "--version" => {
-            println!("{NAME} {VERSION}");
+            // stdout is exactly "gits <version>" in BOTH binaries, and nothing else: "gits --update"
+            // of every gits which is already installed executes the downloaded binary and
+            // accepts it only when its stdout is exactly that line. Which of the two binaries
+            // it is goes to stderr: a person in a terminal sees both lines
+            println!("gits {VERSION}");
+            eprintln!("{NAME} {KIND}");
             return 0;
         }
         "--env" => {
