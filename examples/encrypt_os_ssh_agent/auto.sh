@@ -120,13 +120,13 @@ if [[ -t 0 ]]; then
   echo ""
   echo "# variables of the demo (env.sh) which gits itself doesn't read: they are for the server"
   echo "# with gits_combined there is no server: GITS_ENCRYPTION_SSH_PUBLIC_KEY is read by gits_combined itself,"
-  echo "# SSENC_BINARY and GITS_DEMO_LOG are not used by anything (the encryption is inside the binary)"
+  echo "# SSENC_BINARY and GITS_SOCKET_SERVER_LOG are not used by anything (the encryption is inside the binary)"
   # in brackets: env.sh is read in a subshell, this script itself gets nothing from it
   (
     source env.sh
     echo "export SSENC_BINARY=${SSENC_BINARY}"
     echo "export GITS_ENCRYPTION_SSH_PUBLIC_KEY=${GITS_ENCRYPTION_SSH_PUBLIC_KEY}"
-    echo "export GITS_DEMO_LOG=${GITS_DEMO_LOG}"
+    echo "export GITS_SOCKET_SERVER_LOG=${GITS_SOCKET_SERVER_LOG}"
   )
   echo ""
   echo "# variables gits reads (gits --env export)"

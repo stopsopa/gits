@@ -10,6 +10,8 @@ terminal:
 - [examples/encrypt_os_ssh_agent/auto.sh](examples/encrypt_os_ssh_agent/auto.sh): the same guide
   as one script, every command with a check after it. How to run it (with `gits` and with
   `gits_combined`) is at its top
+- [examples/encrypt_os_ssh_agent/FINAL_SETUP.md](examples/encrypt_os_ssh_agent/FINAL_SETUP.md):
+  the final setup on your machine, what to install and what to define
 
 ## What it is
 

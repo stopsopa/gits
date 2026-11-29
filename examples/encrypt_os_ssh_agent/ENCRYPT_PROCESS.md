@@ -165,13 +165,13 @@ is never contacted: gits only takes the name of the directory in the storage fro
 | `GITS_ENCRYPTION_SSH_PUBLIC_KEY` | the fingerprint of `keys/key`: `$(ssh-keygen -lf keys/key.pub \| cut -d " " -f 2)` | the one variable which says which ssh key is used: it encrypts and it opens what is stored. The key has to be loaded in the agent; this only says **which** of the keys there, by its fingerprint: `SHA256:...`, the second word of what `ssh-keygen -lf <file>.pub` and `ssh-add -l` print. Not a path: once a key is loaded, no file of it is needed. It goes to `ssenc --ssh-key` as it is. Only `start.sh` and `server.ts` use it |
 | `GITS_ENCRYPTION_REKEY_SSH_KEY` | empty | empty by default and it should stay so. Only for the one example of step 7, `gits crypt rekey`, which needs two keys at the same time: the key the stored files get in place of `GITS_ENCRYPTION_SSH_PUBLIC_KEY`. A fingerprint too, given only in that command. That key has to be loaded in the agent too |
 | `SSH_AUTH_SOCK` | the one of your terminal | **not defined by the demo.** The ssh-agent: `start.sh` asks it which keys it has, `ssenc` asks it to sign. Whatever your terminal has is used |
-| `GITS_DEMO_LOG` | `examples/encrypt_os_ssh_agent/server.log` | log of the server. Empty (`GITS_DEMO_LOG=""`): no log |
+| `GITS_SOCKET_SERVER_LOG` | `examples/encrypt_os_ssh_agent/server.log` | log of the server. Empty (`GITS_SOCKET_SERVER_LOG=""`): no log |
 | `SSENC_BINARY` | `examples/encrypt_os_ssh_agent/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`SSENC_BINARY=ssenc` when you installed it) |
 | `GITS_LINKED_ENCRYPT_DIR` | `__linked/STOPSOPA__encrypt/STOPSOPA__encrypt`, then `submodules/encrypt` | only `encrypt.sh`: the checkout the binary is copied from |
 | `GITS_BINARY` | `bin/<arch>/gits` | the gits binary `gits.sh` starts. Any other binary than the default one is taken for `gits_combined` (`/bin/bash compile_combined.sh`, the gits with the encryption compiled in, see [RUST_SERVER.md](RUST_SERVER.md)): `gits.sh` starts it without `GITS_START`, `GITS_EXIT` and `GITS_ENCRYPTION_SOCKET`, so without the server, and `reset_setup.sh` doesn't build the server. Example: `GITS_BINARY="$(pwd)/bin/arm64/gits_combined" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff` |
 | `GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES` | `examples/encrypt_os_ssh_agent` | where everything generated goes: `gits_source/`, `repoa/`, `repob/`, `keys/`, `tmp/`, `server.log` |
 
-A variable defined in the terminal wins over the default (besides `GITS_SOURCE` and `GITS_PULL_TO_SYNC`): `GITS_DEMO_LOG="" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff`.
+A variable defined in the terminal wins over the default (besides `GITS_SOURCE` and `GITS_PULL_TO_SYNC`): `GITS_SOCKET_SERVER_LOG="" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff`.
 
 That includes `GITS_ENCRYPTION_SSH_PUBLIC_KEY`: when it is exported in your terminal (e.g. you tried
 `export GITS_ENCRYPTION_SSH_PUBLIC_KEY=...` with a key of your own), every command of this guide asks

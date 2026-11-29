@@ -55,7 +55,7 @@ if [[ ! -f "${_DIR}/server.js" || "${_DIR}/server.ts" -nt "${_DIR}/server.js" ]]
   /bin/bash "${_DIR}/encrypt.sh" || fail "encrypt.sh failed, there is no server to start"
 fi
 
-NODE_OPTIONS="" nohup node "${_DIR}/server.js" < /dev/null >> "${GITS_DEMO_LOG:-/dev/null}" 2>&1 &
+NODE_OPTIONS="" nohup node "${_DIR}/server.js" < /dev/null >> "${GITS_SOCKET_SERVER_LOG:-/dev/null}" 2>&1 &
 PID="${!}"
 # not a job of this shell any more: when stop.sh kills it (a failed test below), bash doesn't
 # print "Terminated: 15"
@@ -71,4 +71,4 @@ for I in $(seq 1 100); do
 done
 
 # 2. The test. It also fails when nobody listens, and when the key is not loaded in the agent.
-NODE_OPTIONS="" node "${_DIR}/server.js" test || fail "encryption through GITS_ENCRYPTION_SOCKET=>${GITS_ENCRYPTION_SOCKET}< doesn't work, log: GITS_DEMO_LOG=>${GITS_DEMO_LOG}<"
+NODE_OPTIONS="" node "${_DIR}/server.js" test || fail "encryption through GITS_ENCRYPTION_SOCKET=>${GITS_ENCRYPTION_SOCKET}< doesn't work, log: GITS_SOCKET_SERVER_LOG=>${GITS_SOCKET_SERVER_LOG}<"

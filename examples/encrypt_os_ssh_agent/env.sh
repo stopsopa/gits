@@ -68,8 +68,8 @@ export GITS_ENCRYPTION_SSH_PUBLIC_KEY="${GITS_ENCRYPTION_SSH_PUBLIC_KEY:-$(ssh-k
 export GITS_ENCRYPTION_REKEY_SSH_KEY="${GITS_ENCRYPTION_REKEY_SSH_KEY:-}"
 
 # Log of the server: one line per file, "encrypted <file> -> <file>" or "decrypted <file> -> <file>".
-# Defined as an empty text (GITS_DEMO_LOG=""): nothing is logged.
-GITS_DEMO_LOG="${GITS_DEMO_LOG-${GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES}/server.log}"
+# Defined as an empty text (GITS_SOCKET_SERVER_LOG=""): nothing is logged.
+GITS_SOCKET_SERVER_LOG="${GITS_SOCKET_SERVER_LOG-${GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES}/server.log}"
 
 # The program which really encrypts: server.js starts it for every request.
 #
