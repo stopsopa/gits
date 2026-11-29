@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use crate::cli::{cli, Options};
 use crate::events;
 use crate::util::{download, env, expand_tilde, is_url};
-use crate::VERSION;
+use crate::{NAME, VERSION};
 
 /**
  * gits --update: the binary replaces itself with a release from GitHub.
@@ -283,7 +283,7 @@ pub fn run(args: &[String]) -> Result<i32, String> {
     let _ = fs::remove_file(&old);
 
     result?;
-    println!("gits updated: {VERSION} -> {tag}");
+    println!("{NAME} updated: {VERSION} -> {tag}");
     Ok(0)
 }
 

@@ -82,7 +82,6 @@ else
 
 # gits - https://github.com/stopsopa/gits
 export PATH="${HOME}/.gits:${PATH}"
-export GITS_SOURCE="git@github.com:<owner>/<storage repository>.git"
 EEE
   echo "added to ~/.zshrc"
 fi
@@ -96,7 +95,6 @@ else
 
 # gits - https://github.com/stopsopa/gits
 export PATH="${HOME}/.gits:${PATH}"
-export GITS_SOURCE="git@github.com:<owner>/<storage repository>.git"
 EEE
   echo "added to ~/.bashrc"
 fi

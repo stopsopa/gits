@@ -18,6 +18,10 @@ use util::{env_any, env_named, red, yellow};
 // the pushed tag for a release, "dev" for every other build (build.rs)
 pub const VERSION: &str = env!("GITS_BUILD_VERSION");
 
+// How this binary introduces itself (--version, first line of --help): "gits" is the regular
+// one, "gits_combined" the one with the encryption compiled in (compile_combined.sh)
+pub const NAME: &str = if cfg!(feature = "combined") { "gits_combined" } else { "gits" };
+
 pub const ENV_SOURCE: &str = "GITS_SOURCE";
 
 // what every command needs
@@ -375,7 +379,7 @@ fn help() -> String {
         .collect();
     let mut out = format!(
         r#"
-gits {VERSION}
+{NAME} {VERSION}
 
 Keeps files which don't belong to the repository of a project (.env, local configs, dotfiles)
 in one private git repository, the storage. Each project describes its files in .git/gits.sh:
@@ -578,7 +582,7 @@ fn run() -> i32 {
             return 0;
         }
         "--version" => {
-            println!("gits {VERSION}");
+            println!("{NAME} {VERSION}");
             return 0;
         }
         "--env" => {

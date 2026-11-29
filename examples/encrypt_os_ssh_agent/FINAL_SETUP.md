@@ -46,7 +46,7 @@ ls -la ~/.gits/
 # or 
 vi ~/.any_shell_common.sh
 export GITS_SOURCE=git@github.com:stopsopa/xxxxxxxxx.git
-# https://stopsopa.github.io/encrypt/encryptor/#enc=%23ssenc1+lines+ws%3D1+pad%3D16%0A%23slot+pw+argon2id+m%3D65536%2Ct%3D3%2Cp%3D4+B99Ud3kBZxOXdv5uZZZM-w+6f23ZvNyZyst631nuE_dAl1st5bTiB6vbwzVwVX1jJ_I2DRkycosuxrl7fVoseMc%0AN6aGsIEf0LwZ65vovNwnWgCYCQEcUssvLrYMYSjDFmJUe7PU2gfxF3vdExwr6qaiqR_YHC8lU5KA_o5nAr4PYM4Aonoq1FvbRFTo0sKQh28
+# https://stopsopa.github.io/encrypt/encryptor/#enc=%23ssenc1+lines+ws%3D1+pad%3D16%0A%23slot+pw+argon2id+m%3D65536%2Ct%3D3%2Cp%3D4+B99Ud3kBZxOXdv5uZZZM-w+6f23ZvNyZyst631nuE_dAl1st5bTiB6vbwzVwVX1jJ_I2DRkycosuxrl7fVoseMc%0A__u9W-_r8o9neispfjZHmJlvEnsz10nJueKTlZ4Kg7bihnukc3Wy0bdJl-lABUx9ZsgBOq19eyXXKw_Qbg1Fd7UNPpyI_SvEwhNaPyR9c8Q
 
 export GITS_PULL_TO_SYNC="~/.gits/GITS_PULL_TO_SYNC"
 export GITS_ENCRYPTION_SOCKET="~/.gits/ssenc.sock"
@@ -64,6 +64,7 @@ ssh-keygen -t ed25519 -C "gits-encryption" -f ~/.ssh/gits_encryption
 ssh-keygen -lf ~/.ssh/gits_encryption.pub 
 
 export GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ~/.ssh/gits_encryption.pub | cut -d " " -f 2)"
+echo "export GITS_ENCRYPTION_SSH_PUBLIC_KEY=\"${GITS_ENCRYPTION_SSH_PUBLIC_KEY}\""
 
 
 
