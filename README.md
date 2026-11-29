@@ -12,6 +12,8 @@ terminal:
   `gits_combined`) is at its top
 - [examples/encrypt_os_ssh_agent/FINAL_SETUP.md](examples/encrypt_os_ssh_agent/FINAL_SETUP.md):
   the final setup on your machine, what to install and what to define
+- [examples/encrypt_os_ssh_agent/DIAGRAM.md](examples/encrypt_os_ssh_agent/DIAGRAM.md): diagrams
+  of the components, who talks to whom and who starts whom
 
 ## What it is
 
