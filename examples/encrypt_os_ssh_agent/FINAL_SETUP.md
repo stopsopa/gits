@@ -45,9 +45,19 @@ export SSENC_BINARY="$(whereis ssenc | awk '{print $2}')"
 echo "SSENC_BINARY >${SSENC_BINARY}<" # inspect just in case
 export GITS_START="~/.ssenc/start.sh"
 export GITS_EXIT="~/.ssenc/stop.sh"
-export GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf keys/key2.pub | cut -d " " -f 2)"
   # but actually expand that directly, don't run ssh-keygen in ~/.zshrc or ~/.bashrc
 
+# generate or just reuse key
+ssh-keygen -t ed25519 -C "gits-encryption" -f ~/.ssh/gits_encryption
+ssh-keygen -lf ~/.ssh/gits_encryption.pub 
+
+export GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ~/.ssh/gits_encryption.pub | cut -d " " -f 2)"
 
 
+
+# then we have to add to ssh-add
+ssh-add -L
+ssh-add ~/.ssh/gits_encryption
+ssh-add -L
+ssh-add -l 
 ```
