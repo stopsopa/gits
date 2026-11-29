@@ -65,6 +65,7 @@ ssh-keygen -lf ~/.ssh/gits_encryption.pub
 
 export GITS_ENCRYPTION_SSH_PUBLIC_KEY="$(ssh-keygen -lf ~/.ssh/gits_encryption.pub | cut -d " " -f 2)"
 echo "export GITS_ENCRYPTION_SSH_PUBLIC_KEY=\"${GITS_ENCRYPTION_SSH_PUBLIC_KEY}\""
+  # WARNING: put some comments around to explain what key is that
 
 
 

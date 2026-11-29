@@ -37,7 +37,9 @@ pub const EMBEDDED: &str = "(built into this binary)";
 // this binary can encrypt by itself and has a key, else nothing: no encryption
 pub fn from_env() -> Option<String> {
     if let Some(path) = crate::util::env_any(ENV_SOCKET) {
-        return Some(path);
+        // "~/x" written in quotes (export X="~/x") is not expanded by the shell: it is expanded
+        // here, like in GITS_PULL_TO_SYNC, GITS_START and GITS_EXIT
+        return Some(crate::util::expand_tilde(&path).to_string_lossy().into_owned());
     }
     #[cfg(feature = "combined")]
     if crate::embedded::Embedded::available() {
