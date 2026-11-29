@@ -271,7 +271,8 @@ export GITS_BIN="${BIN}"
 # NOT in the expected output.
 COMMAND='run /bin/bash "${WRAPPER}" --version; ls "${WORK}" | has "ssenc.sock.pid"'
 EXPECTED_STDOUT="gits dev"
-EXPECTED_STDERR=""
+# --version says on stderr which of the two binaries it is; stdout stays exactly "gits <version>"
+EXPECTED_STDERR="gits (regular: encryption through the socket GITS_ENCRYPTION_SOCKET)"
 EXPECTED_CODE="0"
 test "wrapper without GITS_ENCODER_SSH_KEY: the binary, nothing is started"
 

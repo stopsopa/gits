@@ -159,7 +159,8 @@ GITS_SOURCE is not defined"
   # The version needs nothing: still printed. "dev" is the version of a binary built by compile.sh.
   COMMAND='gits --version'
   EXPECTED_STDOUT="gits dev"
-  EXPECTED_STDERR=""
+  # --version says on stderr which of the two binaries it is; stdout stays exactly "gits <version>"
+  EXPECTED_STDERR="gits (regular: encryption through the socket GITS_ENCRYPTION_SOCKET)"
   EXPECTED_CODE="0"
   test "--version without GITS_SOURCE (${VALUE})"
 

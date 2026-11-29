@@ -182,7 +182,9 @@ function installed {
   COMMAND='cmp "${INSTALLED}" "${REL}/download/${EXPECTED_TAG}/${ASSET}" && listing "${WORK}/installed" && [[ -L "${GITS}" ]] && "${GITS}" --version'
   EXPECTED_STDOUT="gits
 gits ${1}"
-  EXPECTED_STDERR=""
+  # --version says on stderr which of the two binaries it is; stdout stays exactly "gits <tag>":
+  # that line is what --update of every installed gits compares
+  EXPECTED_STDERR="gits (regular: encryption through the socket GITS_ENCRYPTION_SOCKET)"
   EXPECTED_CODE="0"
   test "installed binary is ${1}: ${2}"
 }
