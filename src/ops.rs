@@ -532,6 +532,81 @@ pub fn url_for(source: &str, branch: &str, target_dir: &str) -> String {
     }
 }
 
+// for a link in a terminal: everything which could end the link or change its meaning is encoded
+fn url_path(path: &str) -> String {
+    let mut out = String::new();
+    for byte in path.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~/@:+,=".contains(&byte) {
+            out.push(byte as char);
+        } else {
+            out.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    out
+}
+
+// like url_for, but of one stored file. A storage without a web page: the path inside of it
+pub fn file_url_for(source: &str, branch: &str, target: &str) -> String {
+    match web_base(source) {
+        Some((base, host)) if host.contains("github") => {
+            format!("{base}/blob/{}/{}", url_path(branch), url_path(target))
+        }
+        Some((base, _)) => format!("{base}/raw/{}/{}", url_path(branch), url_path(target)),
+        None => format!("{}/{target}", source.trim_end_matches('/')),
+    }
+}
+
+/**
+ * Orphans: files which the storage holds in the directory of this project (GITS_TARGETDIR) and
+ * which are not a TARGET of the list: an element was removed from .git/gits.sh (or its TARGET
+ * changed) after the file was pushed. gits never removes anything from the storage, so they
+ * stay there, and no command would ever mention them again.
+ *
+ * `tracked`: "git ls-files -z" of the storage, paths from its root.
+ */
+fn orphans_of(tracked: &str, project: &Project) -> Vec<String> {
+    let dir = project.target_dir.trim_matches('/');
+    if dir.is_empty() {
+        return Vec::new();
+    }
+    let prefix = format!("{dir}/");
+    let listed: HashSet<&str> = project.list.iter().map(|e| e.target.as_str()).collect();
+    let mut out: Vec<String> = tracked
+        .split('\0')
+        .filter(|path| path.starts_with(&prefix) && !listed.contains(path))
+        .map(|path| path.to_string())
+        .collect();
+    out.sort();
+    out
+}
+
+// printed by push (with and without --yes) just above the final url. Only a notice: the exit code stays
+fn orphaned_files(ctx: &Ctx, storage: &Storage, project: &Project) {
+    let Ok(tracked) = sgit_out(&storage.root, &["ls-files", "-z"]) else {
+        return;
+    };
+    let files = orphans_of(&tracked, project);
+    if files.is_empty() {
+        return;
+    }
+    println!(
+        "{}",
+        yellow(&format!(
+            "orphaned files: stored in '{}' but not on the list of {}/{} (gits doesn't remove them from the storage):",
+            project.target_dir.trim_matches('/'),
+            config::GIT_DIR,
+            config::CONFIG
+        ))
+    );
+    for file in files {
+        println!(
+            "  {}",
+            util::blue(&file_url_for(&ctx.source, &storage.branch, &file))
+        );
+    }
+    println!();
+}
+
 // default branch of the storage without cloning it, "master" when it can't be found out
 pub fn remote_branch(source: &str, cwd: &Path) -> String {
     let source = match fs::canonicalize(source) {
@@ -799,6 +874,9 @@ fn dry(ctx: &Ctx, action: &str) -> Result<i32, String> {
             1
         }
     };
+    if action == "push" {
+        orphaned_files(ctx, &storage, &project);
+    }
     final_url(ctx, &storage, &project);
     Ok(code)
 }
@@ -911,6 +989,7 @@ pub fn push(ctx: &Ctx, yes: bool) -> Result<i32, String> {
 
     if storage.status()?.trim().is_empty() {
         println!("{}", green("\n    files are in sync\n"));
+        orphaned_files(ctx, &storage, &project);
         final_url(ctx, &storage, &project);
         return Ok(if missing { 1 } else { 0 });
     }
@@ -929,6 +1008,7 @@ pub fn push(ctx: &Ctx, yes: bool) -> Result<i32, String> {
     events::fire("AFTER_PUSH", &commit_args, &commit_vars)?;
 
     println!("{}", green("\n    files pushed\n"));
+    orphaned_files(ctx, &storage, &project);
     final_url(ctx, &storage, &project);
 
     if missing {
@@ -1250,6 +1330,32 @@ mod tests {
             ]
         );
         assert!(changed_targets("").is_empty());
+    }
+
+    #[test]
+    fn orphans() {
+        let entry = |target: &str| config::Entry {
+            raw_source: String::new(),
+            source: PathBuf::new(),
+            target: target.to_string(),
+            encrypted: false,
+        };
+        let project = Project {
+            target_dir: "dir".to_string(),
+            list: vec![entry("dir/gits.sh"), entry("dir/a.txt"), entry("else/b.txt")],
+        };
+        let tracked = "dir/sub/old.txt\0dir/a.txt\0dir/gits.sh\0dir2/x\0else/b.txt\0else/c.txt\0dir/.env\0";
+        assert_eq!(orphans_of(tracked, &project), vec!["dir/.env", "dir/sub/old.txt"]);
+        assert!(orphans_of("", &project).is_empty());
+    }
+
+    #[test]
+    fn file_urls() {
+        assert_eq!(
+            file_url_for("git@github.com:me/storage.git", "main", "git@github.com:me__repo.git/a b#.txt"),
+            "https://github.com/me/storage/blob/main/git@github.com:me__repo.git/a%20b%23.txt"
+        );
+        assert_eq!(file_url_for("/tmp/storage/", "main", "dir/a.txt"), "/tmp/storage/dir/a.txt");
     }
 
     #[test]

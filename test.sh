@@ -15,7 +15,7 @@
 # When a new test is added in tests/ add it to the list below too.
 #
 # test001   --help, --version, GITS_SOURCE is required
-# test002   init, diff, isinsync, push
+# test002   init, diff, isinsync, push, orphans listed by push
 # test003   init (restore from the storage), pull
 # test004   state, find, list
 # test005   migrate, migrate all, automatic migration

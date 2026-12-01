@@ -1,5 +1,21 @@
 # gits
 
+**Encryption:** gits doesn't encrypt by itself, it uses `ssenc` of
+[stopsopa/encrypt](https://github.com/stopsopa/encrypt) (format `ssenc1`,
+[the specification](https://github.com/stopsopa/encrypt/blob/main/SPEC.md)):
+
+- **cipher**: AES-256-CTR + HMAC-SHA-256 in a SIV construction (the 16-byte HMAC tag is also the
+  IV): authenticated and deterministic, the same key and plaintext always give the same ciphertext
+- **keys**: every file has a random 32-byte data key, its subkeys are derived with HKDF-SHA-256.
+  The data key is stored in the file wrapped, one `#slot` line for each key which opens it: an ssh
+  key (`ssh-ed25519` or `ssh-rsa`; the ssh-agent signs a salt, the signature goes through HKDF,
+  the private key never leaves the agent) or a password (Argon2id)
+- **text files** (`lines` mode): every line is encrypted separately, so an edit changes only the
+  edited lines of the stored file. Leading / trailing whitespace and empty lines stay plain
+- **binary files** (`blob` mode): chunks of 64 KiB, stored as base64url text
+
+More: [9. Encrypted files](#9-encrypted-files).
+
 ## TLDR
 
 gits with encrypted files, the key taken from the ssh-agent which is already running in your
@@ -174,6 +190,14 @@ gits isinsync      # no output, only the exit code: 0 in sync, 1 not in sync, 2 
 `gits diff` ends with the list of the local files which differ, with absolute paths (in the
 terminal of an editor a path can be clicked; in a terminal they are blue), and the address of
 the project in the storage.
+
+**Orphans.** gits never removes anything from the storage. When an element is removed from
+`GITS_LIST` (or its TARGET is changed) after its file was pushed, that file stays in the storage.
+`gits push` (with and without `--yes`) lists every file stored in the directory `GITS_TARGETDIR`
+which is not a TARGET of the list, just above the final url, each one as a link to the file
+(github: `https://github.com/<owner>/<storage>/blob/<branch>/<GITS_TARGETDIR>/<file>`, ctrl/cmd +
+click opens it). It is only a notice, the exit code doesn't change, and it is repeated by every
+push until the files are removed from the storage by hand or are back on the list.
 
 ## 4. Another machine: init and pull
 
@@ -462,7 +486,7 @@ In the root of a project:
 | `gits init` | creates `.git/gits.sh`: the one from the storage when the project was set up on another machine, else from the template (`GITS_TEMPLATE`, else built-in) |
 | `gits diff` | copies every SOURCE over TARGET in the clone and shows `git diff` + `git status`: `-` is what is stored, `+` what is here. Then the list of local files which differ, with absolute paths (clickable in the terminal of an editor), and the url of the project in the storage. Exit code 0 in sync, 1 not |
 | `gits isinsync` | the same check, no output: exit code 0 in sync, 1 not in sync, 2 error |
-| `gits push --yes` | local files -> storage: commit `gits push <GITS_TARGETDIR>` and push. Without `--yes` nothing is changed |
+| `gits push --yes` | local files -> storage: commit `gits push <GITS_TARGETDIR>` and push. Without `--yes` nothing is changed. Both end with the list of orphans (see [diff and push](#3-every-day-diff-and-push)) |
 | `gits pull --yes` | storage -> local files, **they are overwritten**. Without `--yes` nothing is changed |
 | `gits url` | web address of the directory of the project in the storage |
 | `gits add [-e] <file\|directory> ...` | appends elements to `GITS_LIST`, nothing else, so it can be reviewed. In a terminal: [a list to tick](#5-adding-files-to-the-list) which files and which of them encrypted, written after `ctrl+enter`. Without the list: `echo "" \| gits add ...`. `-e`: as encrypted elements (`SOURCE:e:TARGET`); with the list it only pre-ticks **enc** |

@@ -84,6 +84,9 @@ unset GITS_SOURCE
 unset GITS_TEMPLATE
 unset GITS_SHELL
 unset GITS_ENCRYPTION_SOCKET
+# gits_combined: a key of the developer would be used (and looked for in the agent of the test)
+unset GITS_ENCRYPTION_SSH_PUBLIC_KEY
+unset GITS_ENCRYPTION_REKEY_SSH_KEY
 unset GITS_RELEASES
 unset GITS_CONFIRM
 unset GITS_TEST_ANSWER

@@ -422,6 +422,7 @@ In the root of a project (the directory with .git):
   gits diff             what differs between local files and the storage (git diff). Exit code 1 when not in sync
   gits isinsync         the same check, only the exit code: 0 in sync, 1 not in sync, 2 error
   gits push --yes       local files -> storage (commit and push). Without --yes nothing is changed
+                        Lists orphans: files stored in GITS_TARGETDIR which are not on the list any more
   gits pull --yes       storage -> local files (they are overwritten). Without --yes nothing is changed
   gits url              web address of the directory of this project in the storage
   gits add [-e] <file|directory> ...

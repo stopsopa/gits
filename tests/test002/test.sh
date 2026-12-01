@@ -21,6 +21,8 @@
 #   7. a storage which can't be cloned: an error (isinsync: 2), and no temporary directory is left
 #   8. configs which could damage the storage or make no sense are refused: target in the root of
 #      the storage, target with "..", element without a separator, empty list, no GITS_TARGETDIR
+#   9. orphans: an element removed from the list after its file was pushed. push (with and without
+#      --yes) lists such files of the storage, each one as a link; diff and pull don't
 #
 # Needs: the compiled binary (/bin/bash compile.sh).
 #
@@ -502,3 +504,64 @@ ${LISTING}"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
 test "nothing was pushed by the refused configs, nothing left behind"
+
+# ---------- orphans: stored files which are not on the list any more ----------
+
+# The config loses one element: only the config itself and xx.ts stay. Everything else pushed
+# above stays in the storage (gits never removes anything from it): those files are orphans now.
+cat <<EEE > .git/gits.sh
+GITS_TARGETDIR="${D}"
+GITS_LIST=(
+    "gits.sh::\$GITS_TARGETDIR/gits.sh"
+    "xx.ts::\$GITS_TARGETDIR/xx.ts"
+)
+EEE
+
+# what the storage holds in the directory of the project and the list doesn't have, sorted
+ORPHANS="$(cd "${GITS_SOURCE}" && git ls-files "${D}" | grep -v -e "^${D}/gits.sh$" -e "^${D}/xx.ts$" | LC_ALL=C sort)"
+[[ -n "${ORPHANS}" ]] || fail "the storage should hold files which are not on the list any more"
+
+# The storage of the tests is a local directory: the "link" is the path of the file in it.
+# (a storage on github: https://github.com/<owner>/<repo>/blob/<branch>/<file>, see cargo test)
+LINKS="$(printf '%s\n' "${ORPHANS}" | while IFS= read -r FILE; do echo "  ${GITS_SOURCE}/${FILE}"; done)"
+
+# push without --yes: the config differs (exit code 1), nothing is changed, the orphans are listed
+# just above the final url. sed cuts that part out of the output.
+COMMAND='NO_COLOR=1 gits push 2>&1 | sed -n "/^orphaned files/,/^final url/p" | grep -v "^final url" | grep -v "^$"'
+EXPECTED_STDOUT="orphaned files: stored in '${D}' but not on the list of .git/gits.sh (gits doesn't remove them from the storage):
+${LINKS}"
+EXPECTED_STDERR=""
+EXPECTED_CODE="1"
+test "push without --yes lists orphans"
+
+# push --yes: the new config is stored, exit code 0, and the same list
+COMMAND='NO_COLOR=1 gits push --yes 2>&1 | sed -n "/^orphaned files/,/^final url/p" | grep -v "^final url" | grep -v "^$"'
+EXPECTED_STDOUT="orphaned files: stored in '${D}' but not on the list of .git/gits.sh (gits doesn't remove them from the storage):
+${LINKS}"
+EXPECTED_STDERR=""
+EXPECTED_CODE="0"
+test "push --yes lists orphans"
+
+# Now the stored config is the same as the local one, but the orphans are still in the storage:
+# every push keeps saying so, also the one which has nothing to push
+COMMAND='NO_COLOR=1 gits push --yes 2>&1 | has "files are in sync" "orphaned files:"'
+EXPECTED_STDOUT="files are in sync
+orphaned files:"
+EXPECTED_STDERR=""
+EXPECTED_CODE="0"
+test "push in sync still lists orphans"
+
+# only push talks about them
+COMMAND='gits diff 2>&1 | has "orphaned files:"; gits pull --yes 2>&1 | has "orphaned files:"'
+EXPECTED_STDOUT=""
+EXPECTED_STDERR=""
+EXPECTED_CODE="0"
+test "diff and pull don't list orphans"
+
+# the good config is back and pushed: every stored file is on the list again, no orphans
+echo "${CONFIG}" > .git/gits.sh
+COMMAND='gits push --yes 2>&1 | has "files pushed" "orphaned files:"'
+EXPECTED_STDOUT="files pushed"
+EXPECTED_STDERR=""
+EXPECTED_CODE="0"
+test "no orphans when everything stored is on the list"
