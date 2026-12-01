@@ -89,6 +89,9 @@ cat <<EEE
   xx compile               build bin/<arch>/gits
   xx "compile combined"    build bin/<arch>/gits_combined (gits with the encryption compiled in)
   xx test                  compile + unit tests + tests/test*/test.sh
+  xx "neutralise nested git"
+                           rename every nested .git directory (left by tests and examples) to _.git
+                           (--dry-run only lists, --restore renames them back)
   xx publish               new tag (patch / minor / major) pushed: github actions build and publish the release
                            (before it: section "## <new tag>" in changelog.md)
   xx "release notes preview" v1.0.0
@@ -245,6 +248,15 @@ EEE
 `,
       description: `compile + cargo test + tests/test*/test.sh`,
       confirm: false,
+    },
+    [`neutralise nested git`]: {
+      command: `
+set -e
+
+/bin/bash neutralise_nested_git.sh "\$@"
+`,
+      description: `rename every nested .git directory (left by tests and examples) to _.git, the main .git is not touched. Optional arguments: --dry-run (only list), --restore (_.git back to .git)`,
+      confirm: true,
     },
     [`release notes preview`]: {
       command: `
