@@ -10,6 +10,7 @@
 
 # examples/SUMMARY.md: everything its commands create
 /s/
+/.agents/2026-11-29-110725-local-command-caveatthe-command-below-was-run-d.txt
 /node_modules/
 # examples/encrypt/ENCRYPT_PROCESS.md: everything its scripts create
 /examples/encrypt/tmp/

@@ -1,5 +1,20 @@
 # How gits works with encrypt: the components
 
+> There are two versions of the binary:
+>
+> - **`gits`** (regular): it follows the layout of this document. gits doesn't encrypt anything
+>   itself, it asks an encryptor through a socket, so there is a server, the `ssenc` binary and
+>   scripts to start and stop them. This document is here to describe these inner workings.
+>   How to install it: [FINAL_SETUP.md, using regular gits binary](FINAL_SETUP.md#using-regular-gits-binary).
+> - **`gits_combined`**: the encrypting tool is built in (compiled into the binary). It
+>   eliminates most of the setup described below and the traffic between the tools: no server,
+>   no socket, no `ssenc` binary, nothing to start or stop. See
+>   [DIAGRAM_COMBINED_BINARY.md](DIAGRAM_COMBINED_BINARY.md).
+>   How to install it: [FINAL_SETUP.md, using combined](FINAL_SETUP.md#using-combined).
+>
+> Both store exactly the same encrypted files. The two compared side by side:
+> [FINAL_SETUP.md, two setups, one result](FINAL_SETUP.md#two-setups-one-result).
+
 What takes part in a normal `gits push` / `gits pull` / `gits diff` of this demo
 ([ENCRYPT_PROCESS.md](ENCRYPT_PROCESS.md)) when a file is registered as encrypted
 (`SOURCE:e:TARGET`), who talks to whom, and who starts whom.
