@@ -50,7 +50,7 @@ Everything generated is ignored by git.
 
 Needs: Node.js >= 22.18, `pnpm`, `ssh-keygen` / `ssh-agent` / `ssh-add` and the compiled gits
 (`/bin/bash compile.sh`) and a checkout of [encrypt](https://github.com/stopsopa/encrypt) in
-`__linked/STOPSOPA__encrypt/STOPSOPA__encrypt` or `submodules/encrypt` (with `cargo`, when its
+`__linked/STOPSOPA__encrypt` or `submodules/encrypt` (with `cargo`, when its
 binary is not built yet), or the `ssenc` binary installed by you (`SSENC_BINARY`).
 
 Who does what: gits sends a request to the socket, `server.js` listens there and starts the
@@ -139,7 +139,7 @@ is never contacted: gits only takes the name of the directory in the storage fro
 | `GITS_DEMO_LOG` | `examples/encrypt/server.log` | log of the server. Empty (`GITS_DEMO_LOG=""`): no log |
 | `SSH_AUTH_SOCK` | `examples/encrypt/tmp/agent.sock` | socket of the ssh-agent of the demo: the variable every program finds an agent by. Always the one of the demo, like `GITS_SOURCE`: `SSH_AUTH_SOCK` of your terminal (your own agent) is ignored, the demo can't load a key into it or stop it |
 | `SSENC_BINARY` | `examples/encrypt/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`SSENC_BINARY=ssenc` when you installed it) |
-| `GITS_DEMO_ENCRYPT` | `__linked/STOPSOPA__encrypt/STOPSOPA__encrypt`, then `submodules/encrypt` | only `encrypt.sh`: the checkout the binary is copied from |
+| `GITS_DEMO_ENCRYPT` | `__linked/STOPSOPA__encrypt`, then `submodules/encrypt` | only `encrypt.sh`: the checkout the binary is copied from |
 | `GITS_BINARY` | `bin/<arch>/gits` | the gits binary `gits.sh` starts |
 | `GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES` | `examples/encrypt` | where everything generated goes: `gits_source/`, `repoa/`, `repob/`, `tmp/`, `server.log` |
 

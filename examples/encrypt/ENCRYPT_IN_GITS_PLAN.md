@@ -6,7 +6,7 @@ at the end, and in full in [ENCRYPT_PROCESS.md](ENCRYPT_PROCESS.md) (steps 6 and
 steps are the test `tests/test016`.
 
 The encryption itself is the library of
-`__linked/STOPSOPA__encrypt/STOPSOPA__encrypt` (called "encrypt" below, its
+`__linked/STOPSOPA__encrypt` (called "encrypt" below, its
 `examples/SUMMARY.md` was the source for this design).
 
 ## Goal

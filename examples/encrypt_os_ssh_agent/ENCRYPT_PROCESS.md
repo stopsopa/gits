@@ -62,7 +62,7 @@ Everything generated is ignored by git.
 Needs: an ssh-agent running in your terminal (`echo "${SSH_AUTH_SOCK}"`, `ssh-add -l`),
 Node.js >= 22.18, `pnpm`, `ssh-keygen` / `ssh-add` and the compiled gits
 (`/bin/bash compile.sh`) and a checkout of [encrypt](https://github.com/stopsopa/encrypt) in
-`__linked/STOPSOPA__encrypt/STOPSOPA__encrypt` or `submodules/encrypt` (with `cargo`, when its
+`__linked/STOPSOPA__encrypt` or `submodules/encrypt` (with `cargo`, when its
 binary is not built yet), or the `ssenc` binary installed by you (`SSENC_BINARY`).
 
 Who does what: gits sends a request to the socket, `server.js` listens there and starts the
@@ -167,7 +167,7 @@ is never contacted: gits only takes the name of the directory in the storage fro
 | `SSH_AUTH_SOCK` | the one of your terminal | **not defined by the demo.** The ssh-agent: `start.sh` asks it which keys it has, `ssenc` asks it to sign. Whatever your terminal has is used |
 | `GITS_SOCKET_SERVER_LOG` | `examples/encrypt_os_ssh_agent/server.log` | log of the server. Empty (`GITS_SOCKET_SERVER_LOG=""`): no log |
 | `SSENC_BINARY` | `examples/encrypt_os_ssh_agent/bin/ssenc` | the binary `server.js` starts for every request: `rust/target/release/ssenc` of the encrypt repository. A path, or a name found in `PATH` (`SSENC_BINARY=ssenc` when you installed it) |
-| `GITS_LINKED_ENCRYPT_DIR` | `__linked/STOPSOPA__encrypt/STOPSOPA__encrypt`, then `submodules/encrypt` | only `encrypt.sh`: the checkout the binary is copied from |
+| `GITS_LINKED_ENCRYPT_DIR` | `__linked/STOPSOPA__encrypt`, then `submodules/encrypt` | only `encrypt.sh`: the checkout the binary is copied from |
 | `GITS_BINARY` | `bin/<arch>/gits` | the gits binary `gits.sh` starts. Any other binary than the default one is taken for `gits_combined` (`/bin/bash compile_combined.sh`, the gits with the encryption compiled in, see [RUST_SERVER.md](RUST_SERVER.md)): `gits.sh` starts it without `GITS_START`, `GITS_EXIT` and `GITS_ENCRYPTION_SOCKET`, so without the server, and `reset_setup.sh` doesn't build the server. Example: `GITS_BINARY="$(pwd)/bin/arm64/gits_combined" /bin/bash examples/encrypt_os_ssh_agent/gits.sh diff` |
 | `GITS_MAIN_ENCRYPT_DIRECTORY_WHERE_ALL_LIVES` | `examples/encrypt_os_ssh_agent` | where everything generated goes: `gits_source/`, `repoa/`, `repob/`, `keys/`, `tmp/`, `server.log` |
 

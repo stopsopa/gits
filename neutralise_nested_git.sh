@@ -1,7 +1,7 @@
 
 # Purpose:
 #   Running the tests and the examples of this project leaves many git repositories
-#   inside of it (tests/test*/tmp/..., examples/*/repoa, s/..., __linked/encrypt ...).
+#   inside of it (tests/test*/tmp/..., examples/*/repoa, s/..., __linked/STOPSOPA__encrypt ...).
 #   This script makes them look like NOT git repositories: every nested directory ".git"
 #   is renamed to "_.git". Nothing is deleted, the content of the directories is not touched.
 #
@@ -20,8 +20,9 @@
 #   - when the target name already exists next to the source (.git and _.git in the same
 #     directory) that one is skipped and the script ends with exit code 1 after processing the rest
 #   - safe to run again: second run finds nothing to rename
-#   - __linked/encrypt (clone made by compile_combined.sh) is neutralised too,
-#     use --restore if something needs it to be a repository again
+#   - __linked/STOPSOPA__encrypt, when it is a clone made by compile_combined.sh (not a symlink),
+#     is neutralised too: compile_combined.sh then doesn't see a clone and stops with an error.
+#     Use --restore before it
 
 _SHELL="$(ps -p $$ -o comm=)"; # bash || sh || zsh
 _SHELL="$(basename ${_SHELL//-/})"

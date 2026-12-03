@@ -7,7 +7,7 @@
 #        <checkout of encrypt>/rust/target/release/ssenc  ->  examples/encrypt_os_ssh_agent/bin/ssenc
 #
 #      The checkout: GITS_LINKED_ENCRYPT_DIR, or the first one which exists of
-#      __linked/STOPSOPA__encrypt/STOPSOPA__encrypt and submodules/encrypt. When the binary is
+#      __linked/STOPSOPA__encrypt and submodules/encrypt. When the binary is
 #      not built there yet, it is built first (rust/compile.sh: cargo build --release).
 #      Skipped when SSENC_BINARY points somewhere else (a binary you installed yourself).
 #   2. esbuild: "pnpm install" in the root of this repository (package.json), only when
@@ -55,7 +55,7 @@ function fail {
 
 if [[ "${SSENC_BINARY}" == "${COPY}" ]]; then
   if [[ -z "${GITS_LINKED_ENCRYPT_DIR}" ]]; then
-    for CANDIDATE in "${_ROOT}/__linked/STOPSOPA__encrypt/STOPSOPA__encrypt" "${_ROOT}/submodules/encrypt"; do
+    for CANDIDATE in "${_ROOT}/__linked/STOPSOPA__encrypt" "${_ROOT}/submodules/encrypt"; do
       if [[ -f "${CANDIDATE}/rust/Cargo.toml" ]]; then
         GITS_LINKED_ENCRYPT_DIR="${CANDIDATE}"
         break
@@ -64,7 +64,7 @@ if [[ "${SSENC_BINARY}" == "${COPY}" ]]; then
   fi
 
   if [[ ! -f "${GITS_LINKED_ENCRYPT_DIR}/rust/Cargo.toml" ]]; then
-    fail "no checkout of https://github.com/stopsopa/encrypt: GITS_LINKED_ENCRYPT_DIR=>${GITS_LINKED_ENCRYPT_DIR}<, and neither __linked/STOPSOPA__encrypt/STOPSOPA__encrypt nor submodules/encrypt (git submodule update --init) has it"
+    fail "no checkout of https://github.com/stopsopa/encrypt: GITS_LINKED_ENCRYPT_DIR=>${GITS_LINKED_ENCRYPT_DIR}<, and neither __linked/STOPSOPA__encrypt nor submodules/encrypt (git submodule update --init) has it"
   fi
 
   if [[ ! -x "${GITS_LINKED_ENCRYPT_DIR}/${BUILT}" ]]; then

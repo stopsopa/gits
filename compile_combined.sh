@@ -9,14 +9,18 @@
 #
 # What it does:
 #
-#   1. the encrypt repository in __linked/encrypt is brought to its latest commit:
+#   1. the encrypt repository is expected in __linked/STOPSOPA__encrypt:
+#        - a symlink to a directory (your own checkout of encrypt, linked by "ai linkrepo",
+#          see __linked.json): used as it is, never changed
+#        - a symlink which points to nothing: the link is committed in this repository, and on
+#          a machine without that checkout (CI) it leads nowhere. The link (only the link) is
+#          removed and the repository is cloned in its place: git clone --depth 1
 #        - no directory, or an empty one: git clone --depth 1
 #        - a clone made by this script before: git fetch + git reset --hard + git clean
 #          (it is a throwaway copy: whatever was changed in it is gone)
-#        - a symlink (e.g. to your own checkout of encrypt): used as it is, never changed
 #        - anything else: an error, nothing is removed
 #   2. nothing is copied out of it: combined/Cargo.toml uses the library right there
-#      (ssenc = { path = "../__linked/encrypt/rust" })
+#      (ssenc = { path = "../__linked/STOPSOPA__encrypt/rust" })
 #   3. cargo build --release --manifest-path combined/Cargo.toml
 #   4. the result: bin/<arch>/gits_combined
 #
@@ -54,9 +58,16 @@ GREEN=$'\033[32m'
 RESET=$'\033[0m'
 
 REPO="${GITS_ENCRYPT_REPO:-git@github.com:stopsopa/encrypt.git}"
-ENCRYPT="${_DIR}/__linked/encrypt"
+ENCRYPT="${_DIR}/__linked/STOPSOPA__encrypt"
 
 # --- 1. the encrypt repository, latest commit
+
+# a symlink which points to nothing (the committed link, on a machine without that checkout):
+# only the link is removed, the clone below takes its place
+if [[ -L "${ENCRYPT}" && ! -e "${ENCRYPT}" ]]; then
+  echo "${ENCRYPT} is a symlink to >$(readlink "${ENCRYPT}")< which doesn't exist: the link is replaced with a clone"
+  rm "${ENCRYPT}"
+fi
 
 if [[ -L "${ENCRYPT}" ]]; then
   echo "${ENCRYPT} is a symlink: used as it is, not updated"

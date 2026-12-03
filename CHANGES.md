@@ -419,7 +419,7 @@ The design and the decisions: `examples/encrypt/ENCRYPT_IN_GITS_PLAN.md`.
   only when `GITS_ENCRYPTION_SOCKET` is not defined: a socket always wins. Neither defined: no
   encryption, like the plain binary without the socket
 - the plain `gits` is unchanged and still has no cryptography in it
-- **`compile_combined.sh`**: clones the latest encrypt to `__linked/encrypt` (ignored by git),
+- **`compile_combined.sh`**: uses encrypt from `__linked/STOPSOPA__encrypt`: the linked checkout (`__linked.json`), or the latest encrypt cloned there when the link leads nowhere,
   builds `bin/<arch>/gits_combined`. `compile.sh` and `compile_combined.sh` print the path of
   the binary relative to the root of the project
 - release: `gits_combined-darwin-arm64`, `gits_combined-linux-x64`, `gits_combined-linux-arm64`

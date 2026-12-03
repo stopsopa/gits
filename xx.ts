@@ -224,7 +224,7 @@ set -e
 
 /bin/bash compile_combined.sh
 `,
-      description: `build gits with the encryption of stopsopa/encrypt compiled in: clones the latest encrypt to __linked/encrypt, gives bin/<arch>/gits_combined`,
+      description: `build gits with the encryption of stopsopa/encrypt compiled in: encrypt is taken from __linked/STOPSOPA__encrypt (linked checkout, or cloned there), gives bin/<arch>/gits_combined`,
       confirm: false,
     },
     [`test`]: {

@@ -81,14 +81,14 @@ GITS_SOCKET_SERVER_LOG="${GITS_SOCKET_SERVER_LOG-${GITS_MAIN_ENCRYPT_DIRECTORY_W
 # One file, no other file of that repository is needed next to it.
 #
 # For the demo encrypt.sh copies it to examples/encrypt_os_ssh_agent/bin/ssenc, from
-# __linked/STOPSOPA__encrypt/STOPSOPA__encrypt or from submodules/encrypt (GITS_LINKED_ENCRYPT_DIR).
+# __linked/STOPSOPA__encrypt or from submodules/encrypt (GITS_LINKED_ENCRYPT_DIR).
 # For real: install that file wherever you want and point this variable to it,
 # a path (SSENC_BINARY=/usr/local/bin/ssenc) or a name found in PATH (SSENC_BINARY=ssenc).
 # encrypt.sh copies nothing then.
 export SSENC_BINARY="${SSENC_BINARY:-${_DIR}/bin/ssenc}"
 
 # Only for encrypt.sh: the checkout of the encrypt repository the binary above is copied from.
-# Not defined: __linked/STOPSOPA__encrypt/STOPSOPA__encrypt, then submodules/encrypt.
+# Not defined: __linked/STOPSOPA__encrypt, then submodules/encrypt.
 GITS_LINKED_ENCRYPT_DIR="${GITS_LINKED_ENCRYPT_DIR:-}"
 
 # The gits binary which gits.sh starts. Default: the one compiled here (/bin/bash compile.sh).

@@ -39,5 +39,5 @@
 /examples/base64_md5/repob/
 
 # compile_combined.sh: its clone of https://github.com/stopsopa/encrypt and what cargo builds from combined/Cargo.toml
-/__linked/encrypt/
+/__linked/STOPSOPA__encrypt/
 /combined/target/

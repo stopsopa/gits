@@ -590,7 +590,7 @@ gits_combined push
 
 ```sh
 /bin/bash compile.sh                  # bin/<arch>/gits, version "dev"
-/bin/bash compile_combined.sh         # bin/<arch>/gits_combined: clones the latest encrypt to __linked/encrypt, builds combined/Cargo.toml
+/bin/bash compile_combined.sh         # bin/<arch>/gits_combined: uses encrypt from __linked/STOPSOPA__encrypt (your linked checkout, or a clone it makes), builds combined/Cargo.toml
 /bin/bash test.sh                     # cargo test + every tests/testNNN/test.sh, exit code 1 when anything fails
 /bin/bash tests/test003/test.sh       # only this one
 /bin/bash tag.sh patch                # next tag, pushed: the workflow builds and publishes the release

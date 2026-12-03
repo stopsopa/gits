@@ -88,8 +88,9 @@ jobs:
 
       # bin/x64/gits_combined: the gits with the encryption compiled in, tests/test020 runs the
       # whole guide of examples/encrypt_os_ssh_agent with it too. The script clones the latest
-      # https://github.com/stopsopa/encrypt to __linked/encrypt (its url is ssh, turned into
-      # https by the git config of the step "Checkout submodule" above)
+      # https://github.com/stopsopa/encrypt to __linked/STOPSOPA__encrypt: the symlink committed
+      # there leads nowhere on this machine, the script replaces it with the clone (the url is
+      # ssh, turned into https by the git config of the step "Checkout submodule" above)
       - name: Compile gits_combined
         run: /bin/bash compile_combined.sh
 
@@ -178,7 +179,8 @@ jobs:
           cp target/${{ matrix.target }}/release/gits dist/${{ matrix.artifact_name }}
 
       # The second binary of the target. compile_combined.sh clones the latest
-      # https://github.com/stopsopa/encrypt to __linked/encrypt (ssh url turned into https: there
+      # https://github.com/stopsopa/encrypt to __linked/STOPSOPA__encrypt, in place of the
+      # committed symlink which leads nowhere here (ssh url turned into https: there
       # is no ssh key here and the repository is public) and builds combined/Cargo.toml.
       # linux arm64: not with cross (its container doesn't see ../src and ../__linked of
       # combined/), but with cargo and the linker of the arm64 gcc: every crate is pure Rust,

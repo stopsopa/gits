@@ -15,9 +15,9 @@ section.
 ```
 
 - `compile_combined.sh` clones the latest `git@github.com:stopsopa/encrypt.git` to
-  `__linked/encrypt` (or updates the clone it made before) and builds `combined/Cargo.toml`.
+  `__linked/STOPSOPA__encrypt` (or uses the checkout linked there, or updates the clone it made before) and builds `combined/Cargo.toml`.
   Nothing is copied out of the clone: the manifest uses the library where it is
-  (`ssenc = { path = "../__linked/encrypt/rust" }`).
+  (`ssenc = { path = "../__linked/STOPSOPA__encrypt/rust" }`).
 - `combined/Cargo.toml` builds the same `src/` as the plain gits, with the cargo feature
   `combined`. The only code which is different is `src/embedded.rs` (the three calls of the
   library) and a few lines of `src/socket.rs` which choose between the socket and the library.
