@@ -1,4 +1,11 @@
 #
+# For local testing purposes
+# For local testing purposes
+# For local testing purposes
+# For local testing purposes
+# For local testing purposes
+# For local testing purposes
+
 # Wrapper around the gits binary: makes sure the encoder process runs, then starts the binary
 # with the arguments it got. Everything else is the binary: its output, its exit code.
 #
