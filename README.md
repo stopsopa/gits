@@ -511,7 +511,7 @@ GITS_SHELL:
 
 - `default`: what gits uses when nothing is defined
 - `shell`: the value exactly as it is in the shell (`><`: not defined or empty)
-- `env file`: what [the env file](#the-env-file) defines, only for the variables it has
+- `.git/.env` or `.env`: only when [an env file](#the-env-file) was found. The line is named after that file, every variable has it, and it shows what the file defines for the variable (`><`: nothing)
 - `used by gits`: what gits ends up using. An empty value counts as not defined, so the default is used
 
 One variable: `gits --help | grep -A 5 '^GITS_SHELL:'`.

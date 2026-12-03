@@ -334,7 +334,9 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
  *     what it is for (only the variables which have a description)
  *       default       : >...<
  *       shell         : >...<     exactly as it is in the shell, before the env file
- *       env file      : >...<     only when the env file defines the variable
+ *       .git/.env     : >...<     only when an env file was found: the line is named after
+ *                                 that file (".git/.env" or ".env", padded like the others)
+ *                                 and every variable has it (><: the file doesn't define it)
  *       used by gits  : >...<
  *
  * A value is never cut and never wrapped here: the terminal wraps it when it has to.
@@ -351,9 +353,12 @@ fn env_list() -> String {
                 }
                 block.push_str(&format!("    default       : >{default}<\n"));
                 block.push_str(&format!("    shell         : >{}<\n", in_shell(name)));
-                // only the variables the env file defines have this line
-                if let Some(value) = envfile::file_value(name) {
-                    block.push_str(&format!("    env file      : >{value}<\n"));
+                // an env file was found: every variable has a line named after that file
+                if let Some(label) = envfile::label() {
+                    block.push_str(&format!(
+                        "    {label:<13} : >{}<\n",
+                        envfile::file_value(name).unwrap_or_default()
+                    ));
                 }
                 block.push_str(&format!("    used by gits  : >{used}<"));
                 if *missing {
@@ -529,8 +534,9 @@ not read: use .git/.env. A command says in its first line which file was importe
   Here: {ENV_FILE}
 
 Environment variables (default: what gits uses when nothing is defined, shell: what is
-defined in this shell, env file: what the env file defines (only for the variables it has),
-used by gits: what this run works with; values are between > and <).
+defined in this shell, used by gits: what this run works with; values are between > and <).
+When an env file was found, every variable has one more line, named after that file
+(.git/.env or .env): what the file defines for it.
 A value which is empty or only spaces counts as not defined (besides NO_COLOR):
 
 "#,

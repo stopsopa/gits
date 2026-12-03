@@ -145,23 +145,24 @@ test "eval of --env export gives the value of the file"
 
 # ---------- 5. --help ----------
 
-# The block of the variable has one more line: "env file". "shell" is what the shell had before.
+# The block of the variable has one more line, named after the env file: ".git/.env". "shell" is what the shell had before.
 COMMAND='cd "${REPO}" && gits --help | grep "^  Here: "; gits --help | grep -A 6 "^GITS_SOURCE:" | tail -n 4'
 EXPECTED_STDOUT="  Here: ${ENVFILE} found and imported: GITS_SOURCE
     default       : ><
     shell         : >${GITS_SOURCE}<
-    env file      : >${OTHER}<
+    .git/.env     : >${OTHER}<
     used by gits  : >${OTHER}<"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
-test "--help: Here, and shell / env file / used by gits"
+test "--help: Here, and shell / .git/.env / used by gits"
 
-# a variable the file doesn't have: no such line (GITS_SHELL: 2 lines of description + 3 values)
-COMMAND='cd "${REPO}" && gits --help | grep -A 5 "^GITS_SHELL:" | grep -c "env file"'
-EXPECTED_STDOUT="0"
+# a variable the file doesn't have: the line is there too, empty; and no line is called "env file"
+COMMAND='cd "${REPO}" && gits --help | sed -n "/^GITS_SHELL:/,/used by gits/p" | tail -n 2 | head -n 1; gits --help | grep -c "^    env file  "'
+EXPECTED_STDOUT="    .git/.env     : ><
+0"
 EXPECTED_STDERR=""
 EXPECTED_CODE="1"
-test "--help: no line env file for a variable which is not in the file"
+test "--help: every variable has the line .git/.env, empty when the file doesn't define it"
 
 # ---------- 6. the other commands ----------
 
@@ -236,7 +237,7 @@ test "an empty value in the file: the variable of the shell is switched off"
 
 COMMAND='cd "${REPO}" && gits --help | grep -A 6 "^GITS_SOURCE:" | tail -n 3'
 EXPECTED_STDOUT="    shell         : >${GITS_SOURCE}<
-    env file      : ><
+    .git/.env     : ><
     used by gits  : >MISSING (required)<"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"

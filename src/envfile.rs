@@ -38,6 +38,8 @@ use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 struct Loaded {
+    // how the file which was read is called in --help: ".git/.env" or ".env"
+    label: Option<&'static str>,
     // the file which was read (also one with nothing of gits in it)
     file: Option<PathBuf>,
     // variables of gits found in it, in the order of the file
@@ -177,16 +179,17 @@ fn tracked(base: &Path) -> bool {
 fn find(cwd: &Path, names: &[String]) -> Loaded {
     let mut loaded = Loaded {
         file: None,
+        label: None,
         values: Vec::new(),
         shell: HashMap::new(),
         refused: None,
     };
-    // (file, the one a clone could deliver)
-    let candidates: Vec<(PathBuf, Option<PathBuf>)> = match repository(cwd) {
-        Some((base, git)) => vec![(git.join(".env"), None), (base.join(".env"), Some(base))],
-        None => vec![(cwd.join(".env"), None)],
+    // (file, the one a clone could deliver, its name in --help)
+    let candidates: Vec<(PathBuf, Option<PathBuf>, &'static str)> = match repository(cwd) {
+        Some((base, git)) => vec![(git.join(".env"), None, ".git/.env"), (base.join(".env"), Some(base), ".env")],
+        None => vec![(cwd.join(".env"), None, ".env")],
     };
-    for (file, base) in candidates {
+    for (file, base, label) in candidates {
         if !file.is_file() {
             continue;
         }
@@ -208,6 +211,7 @@ fn find(cwd: &Path, names: &[String]) -> Loaded {
             }
         }
         loaded.file = Some(file);
+        loaded.label = Some(label);
         loaded.values = values;
         return loaded;
     }
@@ -223,6 +227,7 @@ pub fn load(names: &[String]) {
         Ok(cwd) => find(&cwd, names),
         Err(_) => Loaded {
             file: None,
+            label: None,
             values: Vec::new(),
             shell: HashMap::new(),
             refused: None,
@@ -241,6 +246,11 @@ pub fn shell_os(name: &str) -> Option<OsString> {
         Some(before) => before.clone(),
         None => std::env::var_os(name),
     }
+}
+
+// ".git/.env" or ".env": the name of the env file which was read, None: no env file
+pub fn label() -> Option<&'static str> {
+    LOADED.get()?.label
 }
 
 // Some(""): defined empty in the file
