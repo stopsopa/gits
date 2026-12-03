@@ -58,7 +58,7 @@ const VARS: [Var; 8] = [
         default: "",
         required: true,
         unset: "MISSING (required)",
-        about: "the storage: git repository where files are kept, e.g. git@github.com:stopsopa/gitstorage.git",
+        about: "REQUIRED. The storage: git repository where files are kept, e.g. git@github.com:stopsopa/gitstorage.git",
     },
     Var {
         name: config::ENV_SHELL,
@@ -113,34 +113,22 @@ const VARS: [Var; 8] = [
     },
 ];
 
-fn pad(text: &str, width: usize) -> String {
-    format!(
-        "{text}{}",
-        " ".repeat(width.saturating_sub(text.chars().count()))
-    )
-}
-
 /**
- * First column of the table of env vars: the name with the value exactly as it is in the
- * environment, so the three cases can be told apart:
- *
- *   NAME (not defined)
- *   NAME="" (empty)
- *   NAME="value"          quoted: spaces at the ends are visible
+ * The value of a variable exactly as it is in the environment (spaces at the ends too), empty
+ * when it is not defined: the line "shell" of the list of env vars.
  */
 fn in_shell(name: &str) -> String {
     match std::env::var_os(name) {
-        None => format!("{name} (not defined)"),
-        Some(value) if value.is_empty() => format!("{name}=\"\" (empty)"),
-        Some(value) => format!("{name}=\"{}\"", value.to_string_lossy()),
+        None => String::new(),
+        Some(value) => value.to_string_lossy().into_owned(),
     }
 }
 
 enum Row {
     // a line between groups of variables
     Title(&'static str),
-    // variable with its value in the shell | default | the value gits uses | printed in red
-    Var(String, String, String, bool),
+    // name | what it is for (empty: nothing to say) | default | the value gits uses | printed in red
+    Var(String, &'static str, String, String, bool),
 }
 
 /**
@@ -158,14 +146,10 @@ fn env_rows() -> Vec<Row> {
             None if !v.default.is_empty() => v.default.to_string(),
             None => v.unset.to_string(),
         };
-        let default = match (v.default.is_empty(), v.required) {
-            (false, _) => v.default.to_string(),
-            (true, true) => "(none, required)".to_string(),
-            (true, false) => "(none)".to_string(),
-        };
         rows.push(Row::Var(
-            in_shell(v.name),
-            default,
+            v.name.to_string(),
+            v.about,
+            v.default.to_string(),
             used,
             v.required && named.is_none(),
         ));
@@ -183,13 +167,14 @@ fn env_rows() -> Vec<Row> {
             (None, Some(value)) => format!("{value} (as {})", v.name),
             (_, None) => "(not used)".to_string(),
         };
-        rows.push(Row::Var(in_shell(old), "(none)".to_string(), used, false));
+        rows.push(Row::Var(old.to_string(), "", String::new(), used, false));
     }
 
     rows.push(Row::Title("of other programs, gits looks at them too"));
     rows.push(Row::Var(
-        in_shell("HOME"),
-        "(none)".to_string(),
+        "HOME".to_string(),
+        "",
+        String::new(),
         match util::home() {
             Some(home) => home.display().to_string(),
             None => "(none: ~/ in paths is not expanded)".to_string(),
@@ -197,8 +182,9 @@ fn env_rows() -> Vec<Row> {
         false,
     ));
     rows.push(Row::Var(
-        in_shell("NO_COLOR"),
-        "(none)".to_string(),
+        "NO_COLOR".to_string(),
+        "",
+        String::new(),
         // defined with any value, also an empty one
         if std::env::var_os("NO_COLOR").is_some() {
             "no colors".to_string()
@@ -213,8 +199,9 @@ fn env_rows() -> Vec<Row> {
     ));
     let nested = util::env(events::ENV_RUNNING).is_some();
     rows.push(Row::Var(
-        in_shell(events::ENV_RUNNING),
-        "(none)".to_string(),
+        events::ENV_RUNNING.to_string(),
+        "",
+        String::new(),
         if nested {
             "no script of any event runs".to_string()
         } else {
@@ -223,8 +210,9 @@ fn env_rows() -> Vec<Row> {
         false,
     ));
     rows.push(Row::Var(
-        in_shell(events::ENV_START),
-        "(none)".to_string(),
+        events::ENV_START.to_string(),
+        "",
+        String::new(),
         match util::env(events::ENV_START) {
             Some(_) if nested => format!("(ignored: {} is defined)", events::ENV_RUNNING),
             Some(value) => util::expand_tilde(&value).display().to_string(),
@@ -233,8 +221,9 @@ fn env_rows() -> Vec<Row> {
         false,
     ));
     rows.push(Row::Var(
-        in_shell(events::ENV_EXIT),
-        "(none)".to_string(),
+        events::ENV_EXIT.to_string(),
+        "",
+        String::new(),
         match util::env(events::ENV_EXIT) {
             Some(_) if nested => format!("(ignored: {} is defined)", events::ENV_RUNNING),
             Some(value) => util::expand_tilde(&value).display().to_string(),
@@ -246,7 +235,7 @@ fn env_rows() -> Vec<Row> {
         let default = if replaceable {
             "built-in: events/defaults/FIND.sh"
         } else {
-            "(none)"
+            ""
         };
         let used = match util::env(&name) {
             Some(_) if nested => format!("(ignored: {} is defined)", events::ENV_RUNNING),
@@ -255,7 +244,7 @@ fn env_rows() -> Vec<Row> {
             None if replaceable => "the built-in script".to_string(),
             None => "(no script)".to_string(),
         };
-        rows.push(Row::Var(in_shell(&name), default.to_string(), used, false));
+        rows.push(Row::Var(name, "", default.to_string(), used, false));
     }
     rows
 }
@@ -279,7 +268,7 @@ fn shell_word(value: &str) -> String {
  * gits --env: the variables which are defined in the environment AND change something, with the
  * value gits uses (spaces at the ends removed). Not listed: a variable which is not defined or
  * empty (the same for gits), one with the value of its default, an old name when the new one
- * is defined (ignored). In the order of the table of --help.
+ * is defined (ignored). In the order of the list of --help.
  */
 fn env_set() -> Vec<(String, String)> {
     let mut out = Vec::new();
@@ -316,58 +305,61 @@ fn env_lines(export: bool) -> String {
         .collect()
 }
 
-// variable with its value in the shell | default | the value gits uses
-fn env_table() -> String {
-    let rows = env_rows();
-    let header = ["variable, and its value in the shell", "default", "used"];
-    let mut widths = header.map(|h| h.len());
-    for row in &rows {
-        if let Row::Var(shell, default, _, _) = row {
-            widths[0] = widths[0].max(shell.chars().count());
-            widths[1] = widths[1].max(default.chars().count());
+// text broken into lines of at most `width` characters, at spaces
+fn wrap(text: &str, width: usize) -> Vec<String> {
+    let mut lines = Vec::new();
+    let mut line = String::new();
+    for word in text.split_whitespace() {
+        if !line.is_empty() && line.chars().count() + 1 + word.chars().count() > width {
+            lines.push(std::mem::take(&mut line));
         }
+        if !line.is_empty() {
+            line.push(' ');
+        }
+        line.push_str(word);
     }
+    if !line.is_empty() {
+        lines.push(line);
+    }
+    lines
+}
 
-    let line = |cells: [&str; 3]| -> String {
-        format!(
-            "  {} | {} | {}",
-            pad(cells[0], widths[0]),
-            pad(cells[1], widths[1]),
-            cells[2]
-        )
-    };
-
+/**
+ * The env vars as a record list, one block for each variable (a table is as wide as its
+ * longest value: one url makes every row wrap in a terminal):
+ *
+ *   NAME:
+ *     what it is for (only the variables which have a description)
+ *       default       : >...<
+ *       shell         : >...<     exactly as it is in the environment
+ *       used by gits  : >...<
+ *
+ * A value is never cut and never wrapped here: the terminal wraps it when it has to.
+ */
+fn env_list() -> String {
     let mut out = String::new();
-    out.push_str(&line(header));
-    out.push('\n');
-    out.push_str(&format!(
-        "  {}-|-{}-|-{}\n",
-        "-".repeat(widths[0]),
-        "-".repeat(widths[1]),
-        "-".repeat(header[2].len())
-    ));
-    for row in &rows {
+    for row in &env_rows() {
         match row {
-            Row::Title(title) => out.push_str(&format!("\n  # {title}\n")),
-            Row::Var(shell, default, used, missing) => {
-                let text = line([shell, default, used]);
-                if *missing {
-                    out.push_str(&red(&text));
-                } else {
-                    out.push_str(&text);
+            Row::Title(title) => out.push_str(&format!("# {title}\n\n")),
+            Row::Var(name, about, default, used, missing) => {
+                let mut block = format!("{name}:\n");
+                for line in wrap(about, 84) {
+                    block.push_str(&format!("  {line}\n"));
                 }
-                out.push('\n');
+                block.push_str(&format!("    default       : >{default}<\n"));
+                block.push_str(&format!("    shell         : >{}<\n", in_shell(name)));
+                block.push_str(&format!("    used by gits  : >{used}<"));
+                if *missing {
+                    out.push_str(&red(&block));
+                } else {
+                    out.push_str(&block);
+                }
+                out.push_str("\n\n");
             }
         }
     }
-    out.push_str(
-        "\n  first column: (not defined), \"\" (empty) or the value, exactly as it is in the shell.\n  \
-         A value which is empty or only spaces counts as not defined (besides NO_COLOR).\n\n",
-    );
-    let width = VARS.iter().map(|v| v.name.len()).max().unwrap_or(0);
-    for var in VARS.iter() {
-        out.push_str(&format!("  {}  {}\n", pad(var.name, width), var.about));
-    }
+    // no empty line after the last block
+    out.pop();
     out
 }
 
@@ -518,11 +510,13 @@ Lifecycle events: your scripts run between the stages of every command (see LIFE
                            every start of gits (also after an error, Ctrl+C, kill; not kill -9),
                            like "trap ... EXIT" of a shell. $1 EXIT, $2 command, $3 exit code
 
-Environment variables:
+Environment variables (default: what gits uses when nothing is defined, shell: what is
+defined in this shell, used by gits: what this run works with; values are between > and <).
+A value which is empty or only spaces counts as not defined (besides NO_COLOR):
 
 "#
     );
-    out.push_str(&env_table());
+    out.push_str(&env_list());
     if env_any(ENV_SOURCE).is_none() {
         out.push('\n');
         out.push_str(&red(&format!(

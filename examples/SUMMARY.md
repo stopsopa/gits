@@ -38,7 +38,7 @@ git -C $D/storage config receive.denyCurrentBranch updateInstead
 SOURCE_BEFORE="${SOURCE_BEFORE:-$GITS_SOURCE}"
 export GITS_SOURCE="$D/storage"
 
-$G --help | tail -n 8                     # the table at the end: GITS_SOURCE is s/storage now
+$G --help | grep -A 5 '^GITS_SOURCE:'     # its block in the list of env vars: s/storage now
 ```
 
 ## Synopsis: all commands

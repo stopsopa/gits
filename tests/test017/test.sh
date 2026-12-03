@@ -7,7 +7,7 @@
 #   1. nothing of gits is defined: nothing is printed, exit code 0 (also without GITS_SOURCE)
 #   2. what is NOT listed: not defined, empty, only spaces, the value of the default
 #      (GITS_SHELL=/bin/bash, GITS_CONFIRM=true)
-#   3. what is listed, in the order of the table of gits --help, with spaces at the ends removed
+#   3. what is listed, in the order of the list of gits --help, with spaces at the ends removed
 #      (the value gits uses); variables of lifecycle events too
 #   4. --env export: the same lines with "export " in front
 #   5. the names from before the rename (GITSTORAGE...): listed under the old name when only
@@ -64,7 +64,7 @@ EXPECTED_STDERR=""
 EXPECTED_CODE="0"
 test "empty values and values of the defaults are not listed"
 
-# 3. The order is the one of the table of --help, not the one they were defined in.
+# 3. The order is the one of the list of --help, not the one they were defined in.
 # GITS_CONFIRM has spaces around: gits uses "false", so that is printed.
 export GITS_PUSH_START="/scripts/push.sh"
 export GITS_STATE_FIND="/scripts/find.sh"

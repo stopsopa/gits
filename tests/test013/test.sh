@@ -403,11 +403,13 @@ EXPECTED_CODE="1"
 test "without GITS_SOURCE: the error names the new variable"
 
 # the old name of the storage is read when the new one is not defined, --help says where the value is from.
-# Two rows of the table of env vars (columns: variable and its value in the shell | default | used):
+# Two blocks of the list of env vars, the last two lines of each (shell, used by gits):
 # the new name is not defined and uses the value of the old one, the old name shows its value.
-COMMAND='GITSTORAGESOURCE="${STORAGE}" gits --help | grep "^  GITS_SOURCE .* | \|^  GITSTORAGESOURCE=" | tr -s " "'
-EXPECTED_STDOUT=" GITS_SOURCE (not defined) | (none, required) | ${STORAGE} (from GITSTORAGESOURCE)
- GITSTORAGESOURCE=\"${STORAGE}\" | (none) | ${STORAGE} (as GITS_SOURCE)"
+COMMAND='GITSTORAGESOURCE="${STORAGE}" gits --help | grep -A 5 "^GITS_SOURCE:" | tail -n 2; GITSTORAGESOURCE="${STORAGE}" gits --help | grep -A 3 "^GITSTORAGESOURCE:" | tail -n 2'
+EXPECTED_STDOUT="    shell         : ><
+    used by gits  : >${STORAGE} (from GITSTORAGESOURCE)<
+    shell         : >${STORAGE}<
+    used by gits  : >${STORAGE} (as GITS_SOURCE)<"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
 test "GITSTORAGESOURCE is still read, --help shows where the value came from"
@@ -580,10 +582,13 @@ EXPECTED_STDERR=""
 EXPECTED_CODE="0"
 test "GITS_EXIT: not run by a nested gits"
 
-# listed by gits events and by the table of --help
-COMMAND='gits events 2> /dev/null | grep "^  GITS_EXIT " | tr -s " "; gits --help 2> /dev/null | grep "^  GITS_EXIT=\"" | tr -s " "'
+# listed by gits events and by the list of env vars of --help
+COMMAND='gits events 2> /dev/null | grep "^  GITS_EXIT " | tr -s " "; gits --help 2> /dev/null | grep -A 3 "^GITS_EXIT:"'
 EXPECTED_STDOUT=" GITS_EXIT ${WORK}/scripts/exit.sh
- GITS_EXIT=\"${WORK}/scripts/exit.sh\" | (none) | ${WORK}/scripts/exit.sh"
+GITS_EXIT:
+    default       : ><
+    shell         : >${WORK}/scripts/exit.sh<
+    used by gits  : >${WORK}/scripts/exit.sh<"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
 test "GITS_EXIT: in gits events and in --help"
@@ -648,10 +653,13 @@ EXPECTED_STDERR=""
 EXPECTED_CODE="0"
 test "GITS_START: not run by a nested gits"
 
-# listed by gits events and by the table of --help
-COMMAND='gits events 2> /dev/null | grep "^  GITS_START " | tr -s " "; gits --help 2> /dev/null | grep "^  GITS_START=\"" | tr -s " "'
+# listed by gits events and by the list of env vars of --help
+COMMAND='gits events 2> /dev/null | grep "^  GITS_START " | tr -s " "; gits --help 2> /dev/null | grep -A 3 "^GITS_START:"'
 EXPECTED_STDOUT=" GITS_START ${WORK}/scripts/start.sh
- GITS_START=\"${WORK}/scripts/start.sh\" | (none) | ${WORK}/scripts/start.sh"
+GITS_START:
+    default       : ><
+    shell         : >${WORK}/scripts/start.sh<
+    used by gits  : >${WORK}/scripts/start.sh<"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
 test "GITS_START: in gits events and in --help"

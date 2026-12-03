@@ -4,10 +4,12 @@
 #
 # What is tested, in this order:
 #
-#   1. --help with everything defined: the commands and --update are listed, the table of env vars
+#   1. --help with everything defined: the commands and --update are listed, the list of env vars
 #      shows the value found in env, nothing is marked as missing
-#   2. the table of env vars: for GITS_SHELL the default (/bin/bash) is the value in use when
-#      the variable is not defined, and the value from env wins when it is defined
+#   2. the list of env vars (one block for each variable: name, description, default, shell,
+#      used by gits): for GITS_SHELL the default (/bin/bash) is the value in use when the variable
+#      is not defined, and the value from env wins when it is defined. No line of it is longer
+#      than 100 characters, and nothing of the old table is left
 #   3. gits without arguments prints the same as gits --help
 #   4. GITS_SOURCE not defined, and defined but empty (both mean the same):
 #        - --help still works (exit code 0) but marks the variable as MISSING and explains it
@@ -64,68 +66,133 @@ STORAGE="${GITS_SOURCE}"
 # are in the output:
 #   "gits state"               the list of commands is there
 #   "gits --update --check"    the update is described
-#   "variable"                 header of the table of env vars
-#   GITS_SOURCE="..."          the row of the variable shows the value it has in the shell
+#   "Environment variables"    the sentence above the list of env vars
+#   the block of GITS_SOURCE   (checked in the next test) shows the value it has in the shell
 #   "MISSING"                  must NOT be there (so it is not in EXPECTED_STDOUT): nothing required is missing
-COMMAND='gits --help 2>&1 | has "gits state" "gits --update --check" "variable, and its value in the shell" "GITS_SOURCE=\"${STORAGE}\"" "MISSING"'
+COMMAND='gits --help 2>&1 | has "gits state" "gits --update --check" "Environment variables (default: what gits uses" "MISSING"'
 EXPECTED_STDOUT="gits state
 gits --update --check
-variable, and its value in the shell
-GITS_SOURCE=\"${STORAGE}\""
+Environment variables (default: what gits uses"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
-test "--help: commands, update, table of env vars, value found in env, nothing is missing"
+test "--help: commands, update, list of env vars, nothing is missing"
 
-# Only the row of GITS_SHELL from the table, with runs of spaces squeezed to one (tr -s),
-# so the padding of the columns doesn't matter.
-# Columns: variable with its value in the shell | default | used.
-# The variable is not defined here: "(not defined)", and the default /bin/bash is the value in use.
-COMMAND='gits --help 2>&1 | grep "^  GITS_SHELL[ =].* | " | tr -s " "'
-EXPECTED_STDOUT=" GITS_SHELL (not defined) | /bin/bash | /bin/bash"
+# The whole block of one variable: the name with a colon at column 0, the description (2 spaces,
+# wrapped at spaces: 2 lines here), then always the three values (4 spaces), each between > and <.
+# -A 5 = 2 lines of the description + 3 values.
+COMMAND='gits --help 2>&1 | grep -A 5 "^GITS_SOURCE:"'
+EXPECTED_STDOUT="GITS_SOURCE:
+  REQUIRED. The storage: git repository where files are kept, e.g.
+  git@github.com:stopsopa/gitstorage.git
+    default       : ><
+    shell         : >${STORAGE}<
+    used by gits  : >${STORAGE}<"
+EXPECTED_STDERR=""
+EXPECTED_CODE="0"
+test "--help: the block of a variable, value found in env"
+
+# The block of GITS_SHELL. The variable is not defined here: "shell" is empty (><), and the
+# default /bin/bash is the value in use.
+COMMAND='gits --help 2>&1 | grep -A 5 "^GITS_SHELL:"'
+EXPECTED_STDOUT="GITS_SHELL:
+  shell which executes .git/gits.sh (the config is a shell script) and the scripts of
+  events
+    default       : >/bin/bash<
+    shell         : ><
+    used by gits  : >/bin/bash<"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
 test "--help: default value wins when env var is not defined"
 
-# The same row with the variable defined for this one call: the value from env is shown next
-# to the name and it is the one in use (last column), the default stays /bin/bash.
-COMMAND='GITS_SHELL=/bin/zsh gits --help 2>&1 | grep "^  GITS_SHELL[ =].* | " | tr -s " "'
-EXPECTED_STDOUT=" GITS_SHELL=\"/bin/zsh\" | /bin/bash | /bin/zsh"
+# The same block with the variable defined for this one call: the value from env is in "shell"
+# and it is the one in use, the default stays /bin/bash. Only the three values (tail).
+COMMAND='GITS_SHELL=/bin/zsh gits --help 2>&1 | grep -A 5 "^GITS_SHELL:" | tail -n 3'
+EXPECTED_STDOUT="    default       : >/bin/bash<
+    shell         : >/bin/zsh<
+    used by gits  : >/bin/zsh<"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
 test "--help: the value which wins is the one from env"
 
-# Defined as an empty text is not the same as not defined, and the first column shows which one
-# it is: NAME="" (empty). For gits an empty value counts as no value: the default is used.
-COMMAND='GITS_SHELL="" gits --help 2>&1 | grep "^  GITS_SHELL[ =].* | " | tr -s " "'
-EXPECTED_STDOUT=" GITS_SHELL=\"\" (empty) | /bin/bash | /bin/bash"
+# Defined as an empty text: "shell" shows >< like for a variable which is not defined, because
+# for gits it is the same: an empty value counts as no value, the default is used.
+COMMAND='GITS_SHELL="" gits --help 2>&1 | grep -A 5 "^GITS_SHELL:" | tail -n 3'
+EXPECTED_STDOUT="    default       : >/bin/bash<
+    shell         : ><
+    used by gits  : >/bin/bash<"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
-test "--help: an empty value is shown as empty, the default is used"
+test "--help: an empty value, the default is used"
 
-# The table lists every variable gits reacts to, not only the main ones. One row of each kind
-# (tr squeezes the padding):
-#   - a variable of a lifecycle event, defined here: its script is the value in use, ~/ expanded
-#   - the same kind, not defined: no script
-#   - a replaceable event: its default is the built-in script
+# "shell" is the value exactly as it is in the shell: spaces at its ends are visible between
+# > and <. gits itself removes them from the value it uses.
+COMMAND='GITS_SHELL=" /bin/zsh " gits --help 2>&1 | grep -A 5 "^GITS_SHELL:" | tail -n 2'
+EXPECTED_STDOUT="    shell         : > /bin/zsh <
+    used by gits  : >/bin/zsh<"
+EXPECTED_STDERR=""
+EXPECTED_CODE="0"
+test "--help: spaces at the ends of a value are visible"
+
+# The list has every variable gits reacts to, not only the main ones. One block of each kind
+# (they have no description: the name + the three values, -A 3):
 #   - a name from before the rename, not defined
 #   - NO_COLOR, a variable of other programs: defined (also as an empty text) means no colors
-COMMAND='GITS_PUSH_AFTER_PUSH="~/after.sh" NO_COLOR="" gits --help 2>&1 | grep "^  GITS_PUSH_AFTER_PUSH=\|^  GITS_PUSH_BEFORE_PUSH \|^  GITS_STATE_FIND \|^  GITSTORAGETESHELL \|^  NO_COLOR=" | tr -s " "'
-EXPECTED_STDOUT=" GITSTORAGETESHELL (not defined) | (none) | (not used)
- NO_COLOR=\"\" (empty) | (none) | no colors
- GITS_STATE_FIND (not defined) | built-in: events/defaults/FIND.sh | the built-in script
- GITS_PUSH_BEFORE_PUSH (not defined) | (none) | (no script)
- GITS_PUSH_AFTER_PUSH=\"~/after.sh\" | (none) | ${HOME}/after.sh"
+#   - a replaceable event: its default is the built-in script
+#   - a variable of a lifecycle event, not defined: no script
+#   - the same kind, defined here: its script is the value in use, ~/ expanded
+COMMAND='GITS_PUSH_AFTER_PUSH="~/after.sh" NO_COLOR="" gits --help 2>&1 | grep -A 3 "^GITS_PUSH_AFTER_PUSH:\|^GITS_PUSH_BEFORE_PUSH:\|^GITS_STATE_FIND:\|^GITSTORAGETESHELL:\|^NO_COLOR:" | grep -v "^--"'
+EXPECTED_STDOUT="GITSTORAGETESHELL:
+    default       : ><
+    shell         : ><
+    used by gits  : >(not used)<
+NO_COLOR:
+    default       : ><
+    shell         : ><
+    used by gits  : >no colors<
+GITS_STATE_FIND:
+    default       : >built-in: events/defaults/FIND.sh<
+    shell         : ><
+    used by gits  : >the built-in script<
+GITS_PUSH_BEFORE_PUSH:
+    default       : ><
+    shell         : ><
+    used by gits  : >(no script)<
+GITS_PUSH_AFTER_PUSH:
+    default       : ><
+    shell         : >~/after.sh<
+    used by gits  : >${HOME}/after.sh<"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
-test "--help: rows of events, old names and NO_COLOR"
+test "--help: blocks of events, old names and NO_COLOR"
 
-# And the number of rows of the table: a line with two "|" which starts with a name of a
-# variable. 8 of gits itself + 4 old names + HOME, NO_COLOR (2) + GITS_EVENT_RUNNING, GITS_START, GITS_EXIT (3) + 148 of events.
-COMMAND='gits --help 2>&1 | grep -c "^  [A-Z_]*[ =].* | .* | "'
-EXPECTED_STDOUT="165"
+# And the number of blocks: a line which is only a name of a variable and a colon.
+# 8 of gits itself + 4 old names + HOME, NO_COLOR (2) + GITS_EVENT_RUNNING, GITS_START, GITS_EXIT (3) + 148 of events.
+# Every block has its three values: 165 of each label.
+COMMAND='gits --help 2>&1 | grep -c "^[A-Z_]*:$"; gits --help 2>&1 | grep -c "^    default       : >.*<$"; gits --help 2>&1 | grep -c "^    shell         : >.*<$"; gits --help 2>&1 | grep -c "^    used by gits  : >.*<$"'
+EXPECTED_STDOUT="165
+165
+165
+165"
 EXPECTED_STDERR=""
 EXPECTED_CODE="0"
-test "--help: all variables are listed"
+test "--help: all variables are listed, each with its three values"
+
+# No line of the list is longer than 100 characters: from the sentence above the list to the
+# end of the help, with no variable of gits defined (env -i: values come from the shell and may
+# be long). The three value lines are not counted: a value is never cut or wrapped by gits, and
+# one text gits prints as a value (what is used when GITS_ENCRYPTION_DETECT is not defined) is longer.
+COMMAND='env -i "${BIN}" --help 2>&1 | awk "/^Environment variables/,0" | grep -v "^    \(default      \|shell        \|used by gits \) : >" | awk "length > 100" | wc -l | tr -d " "'
+EXPECTED_STDOUT="0"
+EXPECTED_STDERR=""
+EXPECTED_CODE="0"
+test "--help: no line of the list is longer than 100 characters"
+
+# Nothing of the table is left: no separator line and no line with columns
+COMMAND='gits --help 2>&1 | awk "/^Environment variables/,0" | grep -c -e "---|" -e " | "'
+EXPECTED_STDOUT="0"
+EXPECTED_STDERR=""
+EXPECTED_CODE="1"
+test "--help: nothing of the table is left"
 
 # Output of "gits" and of "gits --help" compared with diff: no difference (empty output, exit code 0)
 # means that calling gits without arguments shows the help.
@@ -148,7 +215,7 @@ for VALUE in unset empty; do
   fi
 
   # The help must not fail without the required variable (exit code 0): it is the place where one
-  # reads what is missing. It marks the variable as "MISSING (required)" and explains it below the table.
+  # reads what is missing. It marks the variable as "MISSING (required)" and explains it below the list.
   COMMAND='gits --help 2>&1 | has "MISSING (required)" "GITS_SOURCE is not defined"'
   EXPECTED_STDOUT="MISSING (required)
 GITS_SOURCE is not defined"

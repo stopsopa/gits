@@ -250,17 +250,21 @@ project) and waits:
   directory in the list is skipped (not walked), empty lines are skipped, arguments are still taken
 - code: `src/menu.rs`, tests: `tests/test014` (keys pressed in a pseudo terminal by `tests/terminal.py`)
 
-# --help: every env var, three columns
+# --help: every env var, three values
 
-The table of env vars in `gits --help` lists every variable gits reacts to: its own six, the
-four names from before the rename, `HOME`, `NO_COLOR`, `GITS_EVENT_RUNNING` and the 148 variables
-of lifecycle events.
+The list of env vars in `gits --help` has every variable gits reacts to: its own eight, the
+four names from before the rename, `HOME`, `NO_COLOR`, `GITS_EVENT_RUNNING`, `GITS_START`,
+`GITS_EXIT` and the 148 variables of lifecycle events.
 
-- column 1: the name with its value exactly as it is in the shell: `NAME (not defined)`,
-  `NAME="" (empty)`, `NAME="value"` (was: two columns, and empty looked like not defined)
-- column 2: the default
-- column 3: the value gits uses in the end (the value, the default, where it came from when it
-  was read from an old name, or what happens without it)
+For each of them:
+
+- `default`: what gits uses when nothing is defined
+- `shell`: the value exactly as it is in the shell
+- `used by gits`: the value gits uses in the end (the value, the default, where it came from
+  when it was read from an old name, or what happens without it)
+
+It was a table with these three columns first, see "--help: env vars as a list of blocks"
+at the end of this file.
 
 # gits list
 
@@ -303,7 +307,7 @@ Not in the original. `GITS_EXIT=<script>`: the last thing of every start of gits
 - after `END` and after the cleanup. `$1` `EXIT`, `$2` the command, `$3` the exit code
 - not an event of a command: only from the environment, no `*_ALL`, can't change the exit code,
   a failing script is a warning, its output goes to stderr. Not run by a nested gits
-- listed by `gits --help` (table of env vars) and `gits events`
+- listed by `gits --help` (list of env vars) and `gits events`
 - code: `src/events.rs` (`exit`), `src/main.rs`; tests: `tests/test013`, `tests/test010` (after Ctrl+C)
 
 # GITS_START: a script which runs once at the beginning
@@ -370,7 +374,7 @@ The design and the decisions: `examples/encrypt/ENCRYPT_IN_GITS_PLAN.md`.
   `GITS_CONFIRM=true`), an old name (`GITSTORAGE...`) when the new one is defined too, `HOME`,
   `NO_COLOR`, and what is defined only in `.git/gits.sh`
 - the value is the one gits uses (spaces at the ends removed), in single quotes when a shell
-  would change it. The order is the one of the table of `gits --help`
+  would change it. The order is the one of the list of env vars of `gits --help`
 - works without `GITS_SOURCE`; nothing defined: nothing printed, exit code 0
 - test: `tests/test017`
 
@@ -428,3 +432,34 @@ The design and the decisions: `examples/encrypt/ENCRYPT_IN_GITS_PLAN.md`.
 - `examples/encrypt_os_ssh_agent/auto.sh`: the whole guide as one flat script, every command
   with checks after it; runs with either binary (`GITS_BINARY`)
 - test: `tests/test020` (auto.sh with both binaries)
+
+# --help: env vars as a list of blocks
+
+The env vars at the end of `gits --help` were a table. A table in a terminal is as wide as its
+longest value: one url or one path made every row wider than the terminal, the rows wrapped and
+the columns were gone. And the descriptions were a second list below it.
+
+Now one block for each variable (a record list, the layout of `man` pages and of `\x` in psql):
+
+```text
+GITS_RELEASES:
+  where 'gits --update' takes releases from (url or directory)
+    default       : >https://github.com/stopsopa/gits/releases<
+    shell         : ><
+    used by gits  : >https://github.com/stopsopa/gits/releases<
+```
+
+- the name and a colon at column 0: `gits --help | grep -A 4 '^GITS_RELEASES:'`
+- the description (only the eight variables of gits itself have one), wrapped at spaces
+- always three values, each between `>` and `<`: an empty one is `><`, spaces at the ends are
+  visible. A value is never cut and never wrapped by gits
+- the lines `# ...` between the groups stayed
+- not changed: the variables, their defaults, what they mean, the order
+- changed with it:
+  - `shell` shows `><` also for a variable which is not defined (the table said
+    `(not defined)` and `"" (empty)`). For gits both are the same: no value. The exception is
+    `NO_COLOR`, and its line `used by gits` says which one it is
+  - no default is `><` (was `(none)`), and that `GITS_SOURCE` is required is the first word of
+    its description (was `(none, required)` in the column of the default)
+  - the sentence above the list explains the three labels (was below the table)
+- code: `env_list()` in `src/main.rs`, tests: `tests/test001`, `tests/test013`

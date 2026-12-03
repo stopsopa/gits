@@ -520,7 +520,7 @@ gits --env export      # export GITS_SOURCE=git@github.com:owner/storage.git
 eval "$(gits --env export)"
 ```
 
-One line per variable, in the order of the table of `gits --help`, with the value gits uses
+One line per variable, in the order of the list of env vars of `gits --help`, with the value gits uses
 (spaces at the ends removed, quoted in single quotes when a shell would change it). Not listed:
 
 - a variable which is not defined or empty (the same for gits)
