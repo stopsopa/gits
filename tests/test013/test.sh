@@ -56,6 +56,10 @@ fi
 # the common setup of all tests: ${WORK} (tmp/ next to this file, from now on also the current
 # directory), own HOME and git config, an empty storage in ${WORK}/GITS_SOURCE, function "test"
 # and the helpers used here (gits, project, listing, has, fail)
+# The testing library: function "test" and the result at the end of the script
+source "${_DIR}/../../bash/test.sh" "${0}"
+
+# What the tests of gits share (not the library): the isolated place ${WORK} and the helpers
 source "${_DIR}/../_lib.sh"
 
 D="git@github.com:tmp__repo.git"

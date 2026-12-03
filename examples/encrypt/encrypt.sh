@@ -6,9 +6,13 @@
 #
 #        <checkout of encrypt>/rust/target/release/ssenc  ->  examples/encrypt/bin/ssenc
 #
-#      The checkout: GITS_DEMO_ENCRYPT, or the first one which exists of
-#      __linked/STOPSOPA__encrypt and submodules/encrypt. When the binary is
-#      not built there yet, it is built first (rust/compile.sh: cargo build --release).
+#      The checkout: GITS_DEMO_ENCRYPT, or one of __linked/STOPSOPA__encrypt and
+#      submodules/encrypt: the first of them which has the binary built already, and when
+#      none has, the first one which exists: there the binary is built first
+#      (rust/compile.sh: cargo build --release).
+#      Why "built already" comes first: in CI __linked/STOPSOPA__encrypt is a fresh clone made
+#      by compile_combined.sh (nothing built in it), the binary is built in submodules/encrypt,
+#      and a test runs this script with its own empty HOME, where cargo can't build anything.
 #      Skipped when SSENC_BINARY points somewhere else (a binary you installed yourself).
 #   2. esbuild: "pnpm install" in the root of this repository (package.json), only when
 #      esbuild is not there yet
@@ -55,12 +59,22 @@ function fail {
 
 if [[ "${SSENC_BINARY}" == "${COPY}" ]]; then
   if [[ -z "${GITS_DEMO_ENCRYPT}" ]]; then
+    # the first checkout which has the binary built already
     for CANDIDATE in "${_ROOT}/__linked/STOPSOPA__encrypt" "${_ROOT}/submodules/encrypt"; do
-      if [[ -f "${CANDIDATE}/rust/Cargo.toml" ]]; then
+      if [[ -f "${CANDIDATE}/rust/Cargo.toml" && -x "${CANDIDATE}/${BUILT}" ]]; then
         GITS_DEMO_ENCRYPT="${CANDIDATE}"
         break
       fi
     done
+    # none has it: the first checkout which exists, the binary is built below
+    if [[ -z "${GITS_DEMO_ENCRYPT}" ]]; then
+      for CANDIDATE in "${_ROOT}/__linked/STOPSOPA__encrypt" "${_ROOT}/submodules/encrypt"; do
+        if [[ -f "${CANDIDATE}/rust/Cargo.toml" ]]; then
+          GITS_DEMO_ENCRYPT="${CANDIDATE}"
+          break
+        fi
+      done
+    fi
   fi
 
   if [[ ! -f "${GITS_DEMO_ENCRYPT}/rust/Cargo.toml" ]]; then

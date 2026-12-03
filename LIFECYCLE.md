@@ -106,6 +106,11 @@ GITS_DIFF_ALL=".git/log-events.sh"
 - When the same event is defined in both places, both scripts run: the environment first.
   `GITS_EVENT_TRIGGER_FROM` tells the script which one it is (`env` or `config`).
 - `gits state` checks many projects: the scripts of a config run only while its project is checked.
+- The env file (`.git/.env`, else `.env`, see "The env file" in [README.md](README.md)) counts as
+  the environment: a variable defined there replaces the one of the shell before gits looks at
+  anything, so its script also runs at `START`, and `GITS_EVENT_TRIGGER_FROM` is `env`. An
+  empty value (`GITS_PUSH_AFTER_PUSH=`) switches off, for that project, a script the shell
+  exports. A `.env` tracked by git is not read.
 - A script named in a config is a program which runs on your machine with your rights, like
   the config itself. Look at what a config contains before you `gits pull --yes` it from a
   storage you don't control.

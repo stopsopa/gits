@@ -54,6 +54,10 @@ fi
 # Shared setup: creates ${WORK} (= tmp/ next to this file) with an empty HOME, own git config and
 # an empty storage repository in ${WORK}/GITS_SOURCE, goes to ${WORK}, and defines function "test"
 # (bash/test.sh) and the helpers used below (gits, has, listing, stored, storage_commits, project, ...)
+# The testing library: function "test" and the result at the end of the script
+source "${_DIR}/../../bash/test.sh" "${0}"
+
+# What the tests of gits share (not the library): the isolated place ${WORK} and the helpers
 source "${_DIR}/../_lib.sh"
 
 # Directory of the project in the storage: remote origin with "/" replaced by "__".

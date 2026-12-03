@@ -41,6 +41,10 @@
 #           (<md5>:<base64>), and GITS_ENCRYPTION_DETECT: gits knows only the protocol
 # test020   examples/encrypt_os_ssh_agent/auto.sh (the whole guide of that demo, every command with
 #           checks) with both binaries: bin/<arch>/gits and bin/<arch>/gits_combined
+# test021   the env file .git/.env: its variables of gits win over the shell, the first line of
+#           a command, --env (stderr says which file), --help (Here, env file)
+# test022   the env file .env: only the variables of gits, the format, a tracked .env is not read,
+#           a directory which is not a repository
 #
 
 CODE=0
@@ -264,6 +268,26 @@ cat <<EEE
 EEE
 
 /bin/bash tests/test020/test.sh || CODE=1
+
+hide_configs
+
+cat <<EEE
+
+=============== tests/test021/test.sh ===============
+
+EEE
+
+/bin/bash tests/test021/test.sh || CODE=1
+
+hide_configs
+
+cat <<EEE
+
+=============== tests/test022/test.sh ===============
+
+EEE
+
+/bin/bash tests/test022/test.sh || CODE=1
 
 hide_configs
 

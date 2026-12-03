@@ -57,6 +57,10 @@ fi
 # directory), own HOME and git config, function "test" and the helpers used inside of COMMAND
 # (gits = the binary from compile.sh, has, listing, fail). Also ${TARGET} (rust target of this
 # machine), ${_ROOT} and ${REAL_HOME} used below.
+# The testing library: function "test" and the result at the end of the script
+source "${_DIR}/../../bash/test.sh" "${0}"
+
+# What the tests of gits share (not the library): the isolated place ${WORK} and the helpers
 source "${_DIR}/../_lib.sh"
 
 # the setup defined the storage, and --update needs nothing of it: it has to work without

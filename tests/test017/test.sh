@@ -15,6 +15,10 @@
 #   6. values with spaces, quotes, $ and ~ are quoted: eval gives back exactly the same values
 #   7. a wrong argument: an error, exit code 1
 #
+# stdout has only the lines NAME=value. On stderr there is always one line "# ..." which says
+# which env file the values came from: here there is none (.git/.env and .env: tests/test021,
+# tests/test022).
+#
 # Needs: the compiled binary (/bin/bash compile.sh).
 #
 # /bin/bash tests/test017/test.sh
@@ -44,6 +48,10 @@ if [[ -d "${_DIR}/tmp" ]]; then
 fi
 
 # Shared setup, see tests/_lib.sh. It defines GITS_SOURCE and unsets every other variable of gits.
+# The testing library: function "test" and the result at the end of the script
+source "${_DIR}/../../bash/test.sh" "${0}"
+
+# What the tests of gits share (not the library): the isolated place ${WORK} and the helpers
 source "${_DIR}/../_lib.sh"
 
 unset GITS_SOURCE
@@ -52,7 +60,8 @@ unset GITS_PULL_TO_SYNC
 # 1. Nothing is defined, not even the required GITS_SOURCE: nothing to print, and no error.
 COMMAND='gits --env; gits --env export'
 EXPECTED_STDOUT=""
-EXPECTED_STDERR=""
+EXPECTED_STDERR="# no env file (.git/.env, .env): only what the shell defines
+# no env file (.git/.env, .env): only what the shell defines"
 EXPECTED_CODE="0"
 test "nothing defined: nothing printed"
 
@@ -60,7 +69,7 @@ test "nothing defined: nothing printed"
 # defined, the two others have the value of their default.
 COMMAND='GITS_SOURCE="" GITS_ENCRYPTION_SOCKET="  " GITS_SHELL="/bin/bash" GITS_CONFIRM="true" GITS_EXIT="" gits --env'
 EXPECTED_STDOUT=""
-EXPECTED_STDERR=""
+EXPECTED_STDERR="# no env file (.git/.env, .env): only what the shell defines"
 EXPECTED_CODE="0"
 test "empty values and values of the defaults are not listed"
 
@@ -84,7 +93,7 @@ GITS_START=/scripts/start.sh
 GITS_ALL=/scripts/all.sh
 GITS_STATE_FIND=/scripts/find.sh
 GITS_PUSH_START=/scripts/push.sh"
-EXPECTED_STDERR=""
+EXPECTED_STDERR="# no env file (.git/.env, .env): only what the shell defines"
 EXPECTED_CODE="0"
 test "--env: what is defined and differs from the default"
 
@@ -98,7 +107,7 @@ export GITS_START=/scripts/start.sh
 export GITS_ALL=/scripts/all.sh
 export GITS_STATE_FIND=/scripts/find.sh
 export GITS_PUSH_START=/scripts/push.sh"
-EXPECTED_STDERR=""
+EXPECTED_STDERR="# no env file (.git/.env, .env): only what the shell defines"
 EXPECTED_CODE="0"
 test "--env export"
 
@@ -107,14 +116,14 @@ unset GITS_PUSH_START GITS_STATE_FIND GITS_ALL GITS_START GITS_CONFIRM GITS_PULL
 # 5. Only the old name is defined: gits reads it, so it is listed, under the name it has.
 COMMAND='GITSTORAGESOURCE="/old/storage" gits --env'
 EXPECTED_STDOUT="GITSTORAGESOURCE=/old/storage"
-EXPECTED_STDERR=""
+EXPECTED_STDERR="# no env file (.git/.env, .env): only what the shell defines"
 EXPECTED_CODE="0"
 test "old name alone is listed"
 
 # Both are defined: gits ignores the old one, so only the new one is listed.
 COMMAND='GITSTORAGESOURCE="/old/storage" GITS_SOURCE="/new/storage" gits --env'
 EXPECTED_STDOUT="GITS_SOURCE=/new/storage"
-EXPECTED_STDERR=""
+EXPECTED_STDERR="# no env file (.git/.env, .env): only what the shell defines"
 EXPECTED_CODE="0"
 test "old name is not listed when the new one is defined"
 
@@ -129,13 +138,13 @@ COMMAND='gits --env'
 EXPECTED_STDOUT="GITS_SOURCE='/a b/it'\\''s \"here\"'
 GITS_EXIT='~/exit.sh'
 GITS_PUSH_END='\$HOME/a;b'"
-EXPECTED_STDERR=""
+EXPECTED_STDERR="# no env file (.git/.env, .env): only what the shell defines"
 EXPECTED_CODE="0"
 test "values with special characters are quoted"
 
 # Read back by a shell which has none of them: the values are exactly the ones above.
-LINES_PLAIN="$("${BIN}" --env)"
-LINES_EXPORT="$("${BIN}" --env export)"
+LINES_PLAIN="$("${BIN}" --env 2> /dev/null)"
+LINES_EXPORT="$("${BIN}" --env export 2> /dev/null)"
 unset GITS_SOURCE GITS_EXIT GITS_PUSH_END
 
 COMMAND='eval "${LINES_PLAIN}"; echo ">${GITS_SOURCE}< >${GITS_EXIT}< >${GITS_PUSH_END}<"; env | grep -c "^GITS_PUSH_END="'
@@ -154,7 +163,7 @@ test "eval of --env export: the same values, in the environment"
 # GITS_EVENT_RUNNING (defined by gits for the scripts of events) is read by gits too: listed.
 COMMAND='GITS_EVENT_RUNNING="1" gits --env'
 EXPECTED_STDOUT="GITS_EVENT_RUNNING=1"
-EXPECTED_STDERR=""
+EXPECTED_STDERR="# no env file (.git/.env, .env): only what the shell defines"
 EXPECTED_CODE="0"
 test "GITS_EVENT_RUNNING is listed"
 

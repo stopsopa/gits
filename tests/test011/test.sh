@@ -63,6 +63,10 @@ fi
 # directory), own HOME and git config, an empty storage in ${WORK}/GITS_SOURCE, function "test"
 # and the helpers used here (has, listing, stored, ssenc, project, demo_key, fail), ${BIN} (the gits
 # binary), ${AGENT_SOCK} (socket of the private ssh-agent) and ${REAL_HOME}
+# The testing library: function "test" and the result at the end of the script
+source "${_DIR}/../../bash/test.sh" "${0}"
+
+# What the tests of gits share (not the library): the isolated place ${WORK} and the helpers
 source "${_DIR}/../_lib.sh"
 
 # starts the private ssh-agent and makes the demo key ${WORK}/keys/key-one (+ .pub), loaded in

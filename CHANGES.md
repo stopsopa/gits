@@ -463,3 +463,38 @@ GITS_RELEASES:
     its description (was `(none, required)` in the column of the default)
   - the sentence above the list explains the three labels (was below the table)
 - code: `env_list()` in `src/main.rs`, tests: `tests/test001`, `tests/test013`
+
+# The env file: .git/.env, else .env, wins over the shell
+
+Variables of gits are exported once, in `~/.zshrc`, for every project. There was no way to
+change one of them, or to switch a lifecycle script off, in one project.
+
+- at every start gits looks for `<root of the repository>/.git/.env`, and only when it is not
+  there for `<root of the repository>/.env`. The first one which exists is the one. The root is
+  found by walking up from the current directory until a `.git` (no git process;
+  `GIT_CEILING_DIRECTORIES` is respected; a `.git` which is a file, `gitdir: <path>`:
+  `<path>/.env`). Outside of a repository: `./.env`
+- only the variables of gits are taken from it (everything `gits --help` lists, the two keys
+  of `gits_combined`, without `HOME`, `NO_COLOR` and `GITS_EVENT_RUNNING`: gits defines that one
+  for the scripts it starts). **What the file defines wins over the shell**, an empty value too:
+  `GITS_START=` switches off what the shell exports
+- the format: `NAME=value`, `export ` allowed, `#` comments, double quotes (`\"`, `\\`), single
+  quotes, nothing is expanded
+- **a `.env` tracked by git is not read** when it has a variable of gits, and gits says so. It
+  arrives with a clone, and a lifecycle variable is a script gits runs: a repository of
+  somebody else could run anything. `.git/.env` has no such rule
+- it is the first thing `main()` does: the values are put into the environment of the process,
+  so all the code which reads env vars, the scripts of events and a gits started by them see
+  the same values
+- **every command prints as its first line** `<file> found and imported: A, B`. On stderr for
+  `find`, `list`, `url`, `isinsync` (their stdout is data) and for `--env`; not for `--version`
+  (`gits --update` compares its stdout with one exact line); `--help` has `Here: ...`
+- `gits --help`: a paragraph about the file, and the line `env file` in the block of a variable
+  the file defines (`shell` is what the shell had before)
+- `gits --env`: one line on stderr, `# ...`, says where the values came from (stdout is still
+  only the lines)
+- `gits ... | head -n 1` doesn't print the panic message of a broken pipe any more
+- not changed: the variables, their defaults, their meaning. Without an env file gits behaves
+  as before, besides the line on stderr of `--env`
+- code: `src/envfile.rs`, tests: `tests/test021` (`.git/.env`), `tests/test022` (`.env`), the
+  parser in `cargo test`

@@ -45,6 +45,10 @@ if [[ -d "${_DIR}/tmp" ]]; then
   rm -rf "${_DIR}/tmp"
 fi
 
+# The testing library: function "test" and the result at the end of the script
+source "${_DIR}/../../bash/test.sh" "${0}"
+
+# What the tests of gits share (not the library): the isolated place ${WORK} and the helpers
 source "${_DIR}/../_lib.sh"
 
 # Helper for the setup: a project the way the original tool left it.

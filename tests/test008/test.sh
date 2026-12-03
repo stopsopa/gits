@@ -48,6 +48,10 @@ fi
 # the common setup of all tests: ${WORK} (tmp/ next to this file, from now on also the current
 # directory), own HOME and git config, an empty storage in ${WORK}/GITS_SOURCE, function "test"
 # and the helpers used inside of COMMAND (gits, has, listing, storage, storage_commits)
+# The testing library: function "test" and the result at the end of the script
+source "${_DIR}/../../bash/test.sh" "${0}"
+
+# What the tests of gits share (not the library): the isolated place ${WORK} and the helpers
 source "${_DIR}/../_lib.sh"
 
 # name of the directory of the project in the storage: what gits makes from the remote

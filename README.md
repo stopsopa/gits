@@ -478,6 +478,7 @@ In any directory:
 | `gits list [--mode <variable>]` | the same projects with absolute paths, one per line and nothing else: `gits list \| /bin/bash script.sh`. Works without `GITS_SOURCE`, runs no lifecycle scripts besides the search. `--mode` is the name of the variable whose script does the search: `GITS_STATE_FIND` (default, the search of `gits state`), `GITS_FIND_FIND`, `GITS_MIGRATE_FIND`; when it is not defined the built-in search is used |
 | `gits migrate all` | `.git/gitstorage-config.sh` -> `.git/gits.sh` in all of them |
 | `gits events` | every lifecycle event of every command and which ones have a script now. `gits events --examples <directory>` writes an example script of each |
+| `gits --env [export]` | the env vars of gits which are defined and change something, as `NAME=value` (or `export NAME=value`), with the value gits uses after [the env file](#the-env-file) was applied: `eval "$(gits --env export)"` |
 
 In the root of a project:
 
@@ -497,21 +498,85 @@ In the root of a project:
 ## Environment variables
 
 `gits --help` lists **every** variable gits reacts to (also the old names, `HOME`, `NO_COLOR`
-and one variable per lifecycle event) in three columns:
+and one variable per lifecycle event), one block for each, every value between `>` and `<`:
 
+```text
+GITS_SHELL:
+  shell which executes .git/gits.sh (the config is a shell script) and the scripts of
+  events
+    default       : >/bin/bash<
+    shell         : ><
+    used by gits  : >/bin/bash<
 ```
-  variable, and its value in the shell   | default           | used
-  ---------------------------------------|-------------------|-----
-  GITS_SOURCE="git@github.com:me/s.git"  | (none, required)  | git@github.com:me/s.git
-  GITS_SHELL (not defined)               | /bin/bash         | /bin/bash
-  GITS_TEMPLATE="" (empty)               | (none)            | (built-in template)
+
+- `default`: what gits uses when nothing is defined
+- `shell`: the value exactly as it is in the shell (`><`: not defined or empty)
+- `env file`: what [the env file](#the-env-file) defines, only for the variables it has
+- `used by gits`: what gits ends up using. An empty value counts as not defined, so the default is used
+
+One variable: `gits --help | grep -A 5 '^GITS_SHELL:'`.
+
+### The env file
+
+What you export in `~/.zshrc` is the same for every project. To change a variable of gits, or
+switch it off, in one project, write it to an env file. gits reads it at every start, and
+**what the file defines wins over the shell**.
+
+Where it is looked for, **the first file which exists is the one, the other is not looked at**:
+
+1. `<root of the repository>/.git/.env`: `.git` is never cloned and never pushed, so this file
+   is private to this clone
+2. `<root of the repository>/.env`
+
+The root of the repository is found from the current directory upwards, so it is the same
+file in a subdirectory. Outside of a repository: only `./.env`. No file: gits works with what
+the shell defines, as before.
+
+```sh
+# .git/.env
+GITS_SOURCE=git@github.com:me/another-storage.git     # a comment
+export GITS_PUSH_END="/bin/bash \"my scripts/end.sh\""
+GITS_PULL_END='nothing $special #here'
+GITS_START=
 ```
 
-1. the name with the value exactly as it is in the shell: `(not defined)`, `"" (empty)` or the value in quotes
-2. the default
-3. what gits ends up using. An empty value counts as not defined, so the default is used
+- **only the variables of gits are taken** (the ones `gits --help` lists, without `HOME`,
+  `NO_COLOR` and `GITS_EVENT_RUNNING`), every other line is ignored: it can be the `.env` of
+  the project
+- **an empty value wins too**: `GITS_START=` means "not defined here", also when the shell
+  exports a script
+- a variable the file doesn't mention keeps the value of the shell, or its default
+- one `NAME=value` in a line, `export ` in front is allowed. A value in `"double quotes"`
+  (`\"` and `\\` inside), in `'single quotes'` (nothing inside is special), or without quotes
+  (ends at ` #`, spaces around are removed). A name which is there twice: the last one counts
+- **nothing is expanded**: `${HOME}` and `$(command)` stay as they are written, no shell reads
+  the file. `~/` at the beginning of a path works where gits understands it anyway
 
-Only the ones which are defined and change something, in a form a shell can read back:
+**A command says in its first line which file was imported**, so the configuration never
+changes silently:
+
+```text
+/path/project/.git/.env found and imported: GITS_SOURCE, GITS_START
+```
+
+Nothing is printed when there is no file, or when it has no variable of gits. The line is not
+on stdout where stdout is read by a program: `gits find`, `gits list`, `gits url` and
+`gits isinsync` print it on stderr, `gits --env` on stderr too, `gits --version` not at all,
+and `gits --help` says it in its text (`Here: ...`).
+
+**A `.env` which git tracks is not read** (when it has a variable of gits):
+
+```text
+/path/project/.env is tracked by git: it is NOT read (a file which comes with a clone must not configure gits). Use .git/.env
+```
+
+A tracked file arrives with `git clone` and `git pull`, and gits has variables which are
+scripts it runs (lifecycle events): the repository of somebody else could run anything on
+your machine. `.git/.env` can't be delivered that way, so it has no such rule.
+
+### gits --env
+
+Only the variables which are defined and change something, in a form a shell can read back:
 
 ```sh
 gits --env             # GITS_SOURCE=git@github.com:owner/storage.git
@@ -521,7 +586,17 @@ eval "$(gits --env export)"
 ```
 
 One line per variable, in the order of the list of env vars of `gits --help`, with the value gits uses
-(spaces at the ends removed, quoted in single quotes when a shell would change it). Not listed:
+after the env file was applied (spaces at the ends removed, quoted in single quotes when a shell
+would change it). **stdout has only these lines**; one line on stderr says where they came from:
+
+```text
+# /path/project/.git/.env found and imported: GITS_SOURCE
+# /path/project/.env found, nothing in it is a variable of gits
+# /path/project/.env is tracked by git: it is NOT read (...)
+# no env file (.git/.env, .env): only what the shell defines
+```
+
+Not listed:
 
 - a variable which is not defined or empty (the same for gits)
 - one which has the value of its default (`GITS_SHELL=/bin/bash`, `GITS_CONFIRM=true`)
@@ -529,7 +604,8 @@ One line per variable, in the order of the list of env vars of `gits --help`, wi
   Defined alone it is listed, under the old name
 - variables of other programs (`HOME`, `NO_COLOR`) and what is defined in `.git/gits.sh`
 
-Nothing is defined: nothing is printed, exit code 0.
+Nothing is defined: nothing is printed on stdout, exit code 0. Anything else than `export`
+after `--env`: an error, exit code 1.
 
 | Variable | Default | |
 | --- | --- | --- |

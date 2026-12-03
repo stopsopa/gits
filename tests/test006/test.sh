@@ -47,6 +47,10 @@ if [[ -d "${_DIR}/tmp" ]]; then
   rm -rf "${_DIR}/tmp"
 fi
 
+# The testing library: function "test" and the result at the end of the script
+source "${_DIR}/../../bash/test.sh" "${0}"
+
+# What the tests of gits share (not the library): the isolated place ${WORK} and the helpers
 source "${_DIR}/../_lib.sh"
 
 # directory of the project in the storage (GITS_TARGETDIR), made from the remote below

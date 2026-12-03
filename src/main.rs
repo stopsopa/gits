@@ -4,6 +4,7 @@ mod config;
 mod crypt;
 #[cfg(feature = "combined")]
 mod embedded;
+mod envfile;
 mod events;
 mod menu;
 mod ops;
@@ -118,7 +119,8 @@ const VARS: [Var; 8] = [
  * when it is not defined: the line "shell" of the list of env vars.
  */
 fn in_shell(name: &str) -> String {
-    match std::env::var_os(name) {
+    // what the shell had before the env file was applied
+    match envfile::shell_os(name) {
         None => String::new(),
         Some(value) => value.to_string_lossy().into_owned(),
     }
@@ -331,7 +333,8 @@ fn wrap(text: &str, width: usize) -> Vec<String> {
  *   NAME:
  *     what it is for (only the variables which have a description)
  *       default       : >...<
- *       shell         : >...<     exactly as it is in the environment
+ *       shell         : >...<     exactly as it is in the shell, before the env file
+ *       env file      : >...<     only when the env file defines the variable
  *       used by gits  : >...<
  *
  * A value is never cut and never wrapped here: the terminal wraps it when it has to.
@@ -348,6 +351,10 @@ fn env_list() -> String {
                 }
                 block.push_str(&format!("    default       : >{default}<\n"));
                 block.push_str(&format!("    shell         : >{}<\n", in_shell(name)));
+                // only the variables the env file defines have this line
+                if let Some(value) = envfile::file_value(name) {
+                    block.push_str(&format!("    env file      : >{value}<\n"));
+                }
                 block.push_str(&format!("    used by gits  : >{used}<"));
                 if *missing {
                     out.push_str(&red(&block));
@@ -488,9 +495,11 @@ The tool itself:
   gits --version
   gits --env               the env vars of gits which are defined and change something (not
                            defined, empty or equal to the default: not listed), one per line:
-                           NAME=value
+                           NAME=value, with the value gits uses after the env file was applied
   gits --env export        the same as: export NAME=value
                            both can be given to a shell: eval "$(gits --env export)"
+                           stdout has only these lines; one line on stderr, starting with
+                           '# ', says which env file the values came from
   gits --update            update to the latest release
   gits --update <tag>      install the given release (also an older one), e.g. v0.1.0
   gits --update --check    only say whether there is something newer, change nothing
@@ -510,11 +519,22 @@ Lifecycle events: your scripts run between the stages of every command (see LIFE
                            every start of gits (also after an error, Ctrl+C, kill; not kill -9),
                            like "trap ... EXIT" of a shell. $1 EXIT, $2 command, $3 exit code
 
+Env file: at every start gits reads <root of the repository>/.git/.env, and only when
+there is no such file <root of the repository>/.env (outside of a repository: ./.env). The
+first file which exists is the one. Only the variables of gits are taken from it (lines
+NAME=value, nothing is expanded), and what the file defines wins over the shell. An empty
+value (GITS_START=) switches off what the shell exports. A .env which is tracked by git is
+not read: use .git/.env. A command says in its first line which file was imported.
+
+  Here: {ENV_FILE}
+
 Environment variables (default: what gits uses when nothing is defined, shell: what is
-defined in this shell, used by gits: what this run works with; values are between > and <).
+defined in this shell, env file: what the env file defines (only for the variables it has),
+used by gits: what this run works with; values are between > and <).
 A value which is empty or only spaces counts as not defined (besides NO_COLOR):
 
-"#
+"#,
+        ENV_FILE = envfile::describe()
     );
     out.push_str(&env_list());
     if env_any(ENV_SOURCE).is_none() {
@@ -524,6 +544,46 @@ A value which is empty or only spaces counts as not defined (besides NO_COLOR):
         )));
     }
     out
+}
+
+/**
+ * Every variable an env file can define (src/envfile.rs): the ones of gits itself, their names
+ * from before the rename, the two keys of gits_combined, GITS_START, GITS_EXIT and one for
+ * every lifecycle event. Not GITS_EVENT_RUNNING: gits defines it for the scripts it starts,
+ * a file must not take that mark away. Not HOME and NO_COLOR: they are not variables of gits.
+ */
+fn env_file_names() -> Vec<String> {
+    let mut names: Vec<String> = Vec::new();
+    for v in VARS.iter() {
+        names.push(v.name.to_string());
+        if let Some(old) = util::old_name(v.name) {
+            names.push(old.to_string());
+        }
+    }
+    // src/embedded.rs (only compiled into gits_combined): the plain gits takes them from the
+    // file too, so both binaries say the same about one file
+    names.push("GITS_ENCRYPTION_SSH_PUBLIC_KEY".to_string());
+    names.push("GITS_ENCRYPTION_REKEY_SSH_KEY".to_string());
+    names.push(events::ENV_START.to_string());
+    names.push(events::ENV_EXIT.to_string());
+    names.extend(events::variables().into_iter().map(|(name, _)| name));
+    names
+}
+
+/**
+ * The first line of a command: which env file was imported and which variables came from it
+ * (nothing when no file changed anything). On stdout, besides the commands whose stdout is
+ * data for another program (find, list: paths; url: the address; isinsync: nothing): there it
+ * goes to stderr. --version, --env and --help don't come here.
+ */
+fn env_file_line(command: &str) {
+    let Some(line) = envfile::summary() else {
+        return;
+    };
+    match command {
+        "find" | "list" | "url" | "isinsync" => eprintln!("{line}"),
+        _ => println!("{line}"),
+    }
 }
 
 // the command itself, between the events START and END
@@ -604,10 +664,13 @@ fn run() -> i32 {
                     return 1;
                 }
             };
+            // stdout has only the lines (made for eval): where they came from goes to stderr
+            eprintln!("# {}", envfile::describe());
             print!("{}", env_lines(export));
             return 0;
         }
         "events" => {
+            env_file_line(first);
             return match events::run(&args[1..]) {
                 Ok(code) => code,
                 Err(e) => {
@@ -617,6 +680,7 @@ fn run() -> i32 {
             };
         }
         "list" => {
+            env_file_line(first);
             let result = std::env::current_dir()
                 .map_err(|e| format!("can't read current directory: {e}"))
                 .and_then(|cwd| commands::list(&cwd, &args[1..]));
@@ -673,6 +737,8 @@ fn run() -> i32 {
         }
     };
 
+    env_file_line(&command);
+
     events::init(&command, &cwd, &args);
 
     let code = match dispatch(&command, rest, yes, encrypt, cwd) {
@@ -703,7 +769,31 @@ fn run() -> i32 {
     code
 }
 
+/**
+ * gits ... | head -n 1: the reader closes the pipe, the next println! panics ("failed printing
+ * to stdout: Broken pipe"). That is not an error to report: the panic goes on as before (what
+ * it unwinds is the same), only its message and the hint about RUST_BACKTRACE are not printed.
+ */
+fn quiet_broken_pipe() {
+    let default = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let payload = info.payload();
+        let message = payload
+            .downcast_ref::<String>()
+            .map(|s| s.as_str())
+            .or_else(|| payload.downcast_ref::<&str>().copied())
+            .unwrap_or("");
+        if message.contains("failed printing to stdout") {
+            return;
+        }
+        default(info);
+    }));
+}
+
 fn main() {
+    // the first thing: before any code reads an env var (and before any thread)
+    envfile::load(&env_file_names());
+    quiet_broken_pipe();
     util::install_signal_handlers();
     // run() has returned: everything temporary is already removed
     let code = run();

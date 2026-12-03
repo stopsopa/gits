@@ -53,6 +53,10 @@ fi
 
 # Shared setup: creates ${WORK} (= tmp/ next to this file) with an empty HOME and own git config,
 # goes to ${WORK}, and defines function "test" (bash/test.sh) and the helpers used below
+# The testing library: function "test" and the result at the end of the script
+source "${_DIR}/../../bash/test.sh" "${0}"
+
+# What the tests of gits share (not the library): the isolated place ${WORK} and the helpers
 source "${_DIR}/../_lib.sh"
 
 AUTO="${_ROOT}/examples/encrypt_os_ssh_agent/auto.sh"

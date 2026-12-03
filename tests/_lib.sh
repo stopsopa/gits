@@ -1,10 +1,12 @@
 #
 # Shared setup of all tests of gits. Every check of a test goes through function "test"
-# of the library bash/test.sh (this file sources it), this file only prepares the place where
-# the commands run and gives few helpers to use inside of COMMAND.
+# of the library bash/test.sh. This file is NOT that library and doesn't load it: it only
+# prepares the place where the commands run and gives few helpers to use inside of COMMAND.
 #
-# Source it at the top of every tests/testNNN/test.sh, after defining _DIR (directory of the test):
+# At the top of every tests/testNNN/test.sh, after defining _DIR (directory of the test):
+# the library first, then this file (it needs the library: its trap calls test_result)
 #
+#   source "${_DIR}/../../bash/test.sh" "${0}"
 #   source "${_DIR}/../_lib.sh"
 #
 #   COMMAND='gits diff 2>&1 | has "files are in sync"'
@@ -69,8 +71,8 @@ if [[ ! -f "${BIN}" ]]; then
   exit 1
 fi
 
-if [[ ! -f "${_ROOT}/bash/test.sh" ]]; then
-  echo "${0} error: test library not found at >${_ROOT}/bash/test.sh<"
+if [[ "$(type -t test_result)" != "function" ]]; then
+  echo "${0} error: the testing library is not loaded: source \"\${_DIR}/../../bash/test.sh\" \"\${0}\" has to be above the line which sources tests/_lib.sh"
   exit 1
 fi
 
@@ -111,8 +113,6 @@ WORK="$(cd "${_DIR}/tmp" && pwd -P)"
 export GIT_CEILING_DIRECTORIES="${_DIR}"
 
 AGENT_PID=""
-
-source "${_ROOT}/bash/test.sh" "${0}"
 
 set -o pipefail
 
