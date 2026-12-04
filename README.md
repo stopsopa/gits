@@ -53,7 +53,7 @@ by hand, command by command, in a throwaway directory: [examples/SUMMARY.md](exa
 8. [Your own scripts between the stages: lifecycle events](#8-lifecycle-events)
 9. [Encrypted files](#9-encrypted-files)
 10. [Coming from gitstorage.sh, and the old names of the variables](#10-coming-from-gitstoragesh)
-11. Reference: [commands](#commands), [environment variables](#environment-variables), [update](#update), [development](#development)
+11. Reference: [commands](#commands), [environment variables](#environment-variables), [update](#update), [docker](#docker), [development](#development)
 
 ## 1. Install
 
@@ -637,6 +637,109 @@ describes: the new binary is downloaded next to the installed one, its sha256 is
 then the installed file is replaced (by rename). After any failure the installed file is what it was.
 The checksum comes from the same release, so it protects against a broken download, not against
 somebody who controls the release.
+
+## Docker
+
+The releases are bare binaries (not archives) - so one line of a Dockerfile downloads one, verifies
+its checksum and makes it executable.
+
+```dockerfile
+# syntax=docker/dockerfile:1
+FROM debian:13.8-slim
+
+# gits calls git; openssh-client when the storage is cloned through ssh (git@github.com:...)
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git openssh-client ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+ADD --checksum=sha256:f69d7299029e55cf843fd3fb0c3664d89b7725ddcd2eb25ec1a4787a65582a26 --chmod=755 \
+    https://github.com/stopsopa/gits/releases/download/v2.2.0/gits-linux-x64 \
+    /usr/local/bin/gits
+```
+
+- **The build fails when the checksum doesn't match.** The hash is pinned in the Dockerfile on purpose, not
+  downloaded next to the binary: a `SHA256SUMS.txt` fetched from the same place as the file would prove nothing.
+- The version is in the url, the hash belongs to that one file: **change both together**. Both are on the page
+  of the release (https://github.com/stopsopa/gits/releases), in the table "SHA-256 Checksums" at its bottom.
+  The example is `v2.2.0`:
+
+  | File | SHA-256 Checksum |
+  | --- | --- |
+  | `gits-linux-x64` | `f69d7299029e55cf843fd3fb0c3664d89b7725ddcd2eb25ec1a4787a65582a26` |
+  | `gits-linux-arm64` | `68e070e7c0737fbac52285cd79e1171929a9dfa2ebd7f70009e8fe14782644dc` |
+  | `gits_combined-linux-x64` | `f1398d7ca151f0909d0a029cfe9c4132f8f9961bed9319104e6cc47e56f6b969` |
+  | `gits_combined-linux-arm64` | `15a86b45157c691f9b1e06248a9baf0087115b16be03135a54c71e383c8559ce` |
+
+- [gits_combined](#gits_combined) (the encryption compiled in): the same line with its file and its hash.
+  Keep `/usr/local/bin/gits` as the destination to call it `gits`.
+- **The image has to have glibc**: the binaries are linked dynamically against it, they are not static.
+  Debian and Ubuntu work; alpine (musl), `scratch` and distroless `static` don't. The binaries of `v2.2.0` need
+  glibc 2.34+ (debian 12, ubuntu 22.04 or newer), `gits_combined-linux-arm64` needs 2.39+ (debian 13, ubuntu 24.04
+  or newer). Too old a glibc: `version 'GLIBC_2.39' not found` at the start.
+- **`git` has to be in the image**, and the shell from `GITS_SHELL` (`/bin/bash`, debian has it).
+- `--chmod=755` is needed: a file added from a url gets the permissions `600`.
+- `ADD --checksum` needs BuildKit (the default builder of current docker) and the Dockerfile syntax 1.6+,
+  the first line (`# syntax=docker/dockerfile:1`) asks for the current one.
+- Don't use `gits --update` in an image: the next build would bring the pinned version back.
+
+### Both architectures
+
+One Dockerfile for amd64 and arm64 (`docker build --platform linux/amd64,linux/arm64 ...`, or just whatever the
+machine is): one stage per architecture, each with its own line, and docker picks the stage by `TARGETARCH`.
+Only the picked one is built, so only one binary is downloaded.
+
+```dockerfile
+# syntax=docker/dockerfile:1
+
+FROM scratch AS gits-amd64
+ADD --checksum=sha256:f69d7299029e55cf843fd3fb0c3664d89b7725ddcd2eb25ec1a4787a65582a26 --chmod=755 \
+    https://github.com/stopsopa/gits/releases/download/v2.2.0/gits-linux-x64 \
+    /gits
+
+FROM scratch AS gits-arm64
+ADD --checksum=sha256:68e070e7c0737fbac52285cd79e1171929a9dfa2ebd7f70009e8fe14782644dc --chmod=755 \
+    https://github.com/stopsopa/gits/releases/download/v2.2.0/gits-linux-arm64 \
+    /gits
+
+# TARGETARCH is defined by docker for the platform the image is built for: amd64 | arm64
+FROM gits-${TARGETARCH} AS gits
+
+FROM debian:13.8-slim
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends git openssh-client ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+
+COPY --from=gits /gits /usr/local/bin/gits
+```
+
+(`scratch` is fine for the two stages which only hold the file: nothing is executed there.)
+
+### Using it in a container
+
+```dockerfile
+# the storage (1. Install)
+ENV GITS_SOURCE="git@github.com:you/storage.git"
+```
+
+- gits clones the storage with `git`, so the container needs the same access to it as your machine: for an ssh
+  url the simplest is the ssh-agent of the host, its socket mounted and `SSH_AUTH_SOCK` pointing to it
+  (`docker run -v "${SSH_AUTH_SOCK}:/ssh-agent" -e SSH_AUTH_SOCK=/ssh-agent ...`; Docker Desktop of macOS:
+  `-v /run/host-services/ssh-auth.sock:/ssh-agent`). Don't copy a private key into an image.
+- The same agent is what `gits_combined` takes the encryption key from (`GITS_ENCRYPTION_SSH_PUBLIC_KEY`).
+- `gits add` (the list to tick) and `gits --update` (the question) need a terminal: `docker run -it ...`. Without
+  it `add` takes everything found and nothing is asked anywhere, see [environment variables](#environment-variables).
+
+### Without BuildKit
+
+The same with what every docker can do - download, verify, in one `RUN` (it needs `curl` and `sha256sum` in the image;
+two spaces between the hash and the name of the file are required by `sha256sum -c`):
+
+```dockerfile
+RUN curl -fsSL -o /usr/local/bin/gits https://github.com/stopsopa/gits/releases/download/v2.2.0/gits-linux-x64 \
+ && echo "f69d7299029e55cf843fd3fb0c3664d89b7725ddcd2eb25ec1a4787a65582a26  /usr/local/bin/gits" | sha256sum -c - \
+ && chmod 755 /usr/local/bin/gits
+```
 
 ## gits_combined
 
