@@ -189,16 +189,27 @@ EXPECTED_CODE="1"
 test "first diff: temporary directory in pwd, content of new files in the diff, url, cleaning"
 
 # The part of the output from "changed files:" to "final url", compared exactly:
-# the block with absolute paths of the local files which differ is printed just above the final url.
+# the block of the files which differ is printed just above the final url. Every file is a pair of
+# lines: the absolute path of the local file, and under it the same file in the storage (here a
+# path, with a storage on github a link to the file). Pairs are separated with an empty line.
 # Everything is new for the storage, so every file of the list is there, in the order of
 # GITS_LIST: the two from .git, the two from the project, the one from home.
 COMMAND='gits diff 2>&1 | sed -n "/^changed files:/,/^final url/p"'
 EXPECTED_STDOUT="changed files:
   ${WORK}/repo/.git/gits.sh
+  ${GITS_SOURCE}/${D}/gits.sh
+
   ${WORK}/repo/.git/xx.ts
+  ${GITS_SOURCE}/${D}/xx.ts
+
   ${WORK}/repo/test.txt
+  ${GITS_SOURCE}/${D}/test.txt
+
   ${WORK}/repo/with space.txt
+  ${GITS_SOURCE}/${D}/sub dir/with space.txt
+
   ${HOME}/.config/h.conf
+  ${GITS_SOURCE}/${D}/home/h.conf
 
 final url ${GITS_SOURCE} (directory ${D})"
 EXPECTED_STDERR=""
@@ -354,6 +365,7 @@ test "diff after a change: what is stored, what is here, git status"
 COMMAND='gits diff 2>&1 | sed -n "/^changed files:/,/^final url/p"'
 EXPECTED_STDOUT="changed files:
   ${WORK}/repo/test.txt
+  ${GITS_SOURCE}/${D}/test.txt
 
 final url ${GITS_SOURCE} (directory ${D})"
 EXPECTED_STDERR=""

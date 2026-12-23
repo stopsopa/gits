@@ -766,7 +766,7 @@ pub fn diff(ctx: &Ctx) -> Result<i32, String> {
             let dir = view_dir(&storage, &project);
             let _ = sgit(&dir, &["diff"], false);
             let _ = sgit(&dir, &["status"], false);
-            changed_files(&storage, &project);
+            changed_files(ctx, &storage, &project);
             1
         }
     };
@@ -796,9 +796,8 @@ fn changed_targets(status: &str) -> HashSet<String> {
 }
 
 /**
- * Local files (SOURCE, absolute paths) which differ from what is stored, one per line:
- * in a terminal of an editor a path can be clicked to open the file.
- * Printed after "git status", just above the final url.
+ * Elements of the list whose local file (SOURCE) differs from what is stored.
+ * Printed by changed_files after "git status", just above the final url.
  */
 fn changed_sources<'a>(storage: &Storage, project: &'a Project) -> Vec<&'a config::Entry> {
     let status = match sgit_out(
@@ -816,7 +815,12 @@ fn changed_sources<'a>(storage: &Storage, project: &'a Project) -> Vec<&'a confi
         .collect()
 }
 
-fn changed_files(storage: &Storage, project: &Project) {
+/**
+ * Every file is a pair of lines: the local file, and right under it the same file in the storage
+ * (see file_url_for; a file which is new for the storage will be there after the push).
+ * Pairs are separated with an empty line.
+ */
+fn changed_files(ctx: &Ctx, storage: &Storage, project: &Project) {
     let files = changed_sources(storage, project);
     if files.is_empty() {
         return;
@@ -824,8 +828,12 @@ fn changed_files(storage: &Storage, project: &Project) {
     println!("\nchanged files:");
     for entry in files {
         println!("  {}", util::blue(&entry.source.display().to_string()));
+        println!(
+            "  {}",
+            util::blue(&file_url_for(&ctx.source, &storage.branch, &entry.target))
+        );
+        println!();
     }
-    println!();
 }
 
 // only the exit code: 0 in sync, 1 not in sync (errors are reported by the caller with 2)

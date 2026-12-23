@@ -187,9 +187,10 @@ gits push --yes    # store it. Without --yes nothing is changed, gits only says 
 gits isinsync      # no output, only the exit code: 0 in sync, 1 not in sync, 2 error
 ```
 
-`gits diff` ends with the list of the local files which differ, with absolute paths (in the
-terminal of an editor a path can be clicked; in a terminal they are blue), and the address of
-the project in the storage.
+`gits diff` ends with the list of the files which differ, two lines for each: the absolute path
+of the local file and, right under it, the link to the same file in the storage (in the terminal
+of an editor both can be clicked; in a terminal they are blue). Pairs are separated with an empty
+line. Then the address of the project in the storage.
 
 **Orphans.** gits never removes anything from the storage. When an element is removed from
 `GITS_LIST` (or its TARGET is changed) after its file was pushed, that file stays in the storage.

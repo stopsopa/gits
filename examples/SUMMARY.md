@@ -168,8 +168,9 @@ printf 'DB_USER=admin\nDB_PASS=new-secret\nDB_PORT=5432\n' > .env
 $G isinsync; echo "exit code $?"      # 1
 
 # "-" is what is stored, "+" is what is here.
-# At the end: "changed files:" with the absolute path of every local file which differs
-# (in the terminal of vscode: ctrl + click opens the file), then the final url.
+# At the end: "changed files:", for every file which differs the absolute path of the local file
+# (in the terminal of vscode: ctrl + click opens it) and under it the same file in the storage,
+# then the final url.
 $G diff
 ```
 
@@ -385,7 +386,7 @@ $G push --yes                         # the line printed by the config is shown:
 find "$D/storage/git@github.com:demo__second.git" -type f
 
 echo 'test' > .env.test               # a new file is picked up without touching the config
-$G diff | tail -n 8                   # changed files: .env.test
+$G diff | tail -n 9                   # changed files: .env.test
 
 $G isinsync; echo "exit code $?"      # 1, and silent: output of the config is not shown here
 $G push --yes

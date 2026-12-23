@@ -172,14 +172,20 @@ and then
 `git diff` and `git status` of the temporary clone and the final url at the end. The paths in that
 output are paths inside of the storage, not the files on this machine.
 
-Just above the final url print a block with the absolute paths of the local files (SOURCE) which
-differ from what is stored, one per line:
+Just above the final url print a block with the files which differ from what is stored. Every file
+is a pair of lines: the absolute path of the local file (SOURCE) and, right under it, the link to
+the same file in the storage (TARGET). Pairs are separated with an empty line:
 
 ```
 changed files:
   /Users/szdz/Workspace/pull.sh
+  https://github.com/stopsopa/gitstorage/blob/master/git@github.com:stopsopa__gitstorage.git/Workspace/pull.sh
+
   /Users/szdz/.agents/.skill-lock.json
+  https://github.com/stopsopa/gitstorage/blob/master/git@github.com:stopsopa__gitstorage.git/szm114_root/.agents/.skill-lock.json
+
   /Users/szdz/.claude/settings.json
+  https://github.com/stopsopa/gitstorage/blob/master/git@github.com:stopsopa__gitstorage.git/szm114_root/.claude/settings.json
 
 final url https://github.com/stopsopa/gitstorage/tree/master/git@github.com:stopsopa__gitstorage.git
 ```
@@ -190,6 +196,9 @@ This way, when `gits diff` is executed in the terminal of vscode, ctrl + click o
 - the path is the SOURCE resolved on this machine (`~/` expanded, relative ones resolved from `.git`),
   never a path in the temporary clone: that one is removed when the command ends
 - for an encrypted element (`SOURCE:e:TARGET`) it is the plain local file too
+- the second line of a pair is built like the links of the orphans printed by `gits push`
+  (github: `.../blob/<branch>/<TARGET>`); a file which is new for the storage has it too, the link
+  works after the push
 - nothing is printed when the files are in sync
 - a source file which doesn't exist is not in the list, it is reported as an error above
 

@@ -259,6 +259,7 @@ test "diff after an edit is in plain text"
 COMMAND='gits diff 2>&1 | sed -n "/^changed files:/,/^final url/p"'
 EXPECTED_STDOUT="changed files:
   ${WORK}/repo/.env
+  ${GITS_SOURCE}/${D}/.env
 
 final url ${GITS_SOURCE} (directory ${D})"
 EXPECTED_STDERR=""
