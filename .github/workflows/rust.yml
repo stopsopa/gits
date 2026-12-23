@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 8
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       # tests/test007 and tests/test011 (encryption) talk to the real encoder process of submodules/encrypt.
       # Only that one submodule is fetched. Its url in .gitmodules is ssh (git@github.com:...),
@@ -52,7 +52,7 @@ jobs:
       # the encoder process: node submodules/encrypt/examples/socket/server.ts
       # (TypeScript executed by Node directly, needs Node.js >= 22.18)
       - name: Set up Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
 
@@ -139,7 +139,7 @@ jobs:
             use_cross: true
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
@@ -199,7 +199,7 @@ jobs:
           cp bin/${{ matrix.target }}/gits_combined dist/${{ matrix.combined_name }}
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact_name }}
           path: |
@@ -217,10 +217,10 @@ jobs:
     steps:
       # needed for changelog.md and bash/release_notes.sh
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Download all artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: release-artifacts
 
